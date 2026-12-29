@@ -36,8 +36,8 @@ if platform.system() in ['Linux', 'FreeBSD', 'DragonFly']:
     # note: we can't use absolute paths here. see #7787
     data_files += [
         (os.path.join('share', 'applications'),               ['electrum-auscash.desktop']),
-        (os.path.join('share', 'pixmaps'),                    ['electrum_ltc/gui/icons/australiacash.png']),
-        (os.path.join('share', 'icons/hicolor/128x128/apps'), ['electrum_ltc/gui/icons/australiacash.png']),
+        (os.path.join('share', 'pixmaps'),                    ['electrum_ltc/gui/icons/electrum-ltc.png']),
+        (os.path.join('share', 'icons/hicolor/128x128/apps'), ['electrum_ltc/gui/icons/electrum-ltc.png']),
     ]
 
 extras_require = {
