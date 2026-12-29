@@ -2,7 +2,7 @@
 
 A lightweight, self-custodial desktop wallet for AustraliaCash (AUS), based on the Electrum-LTC codebase.
 
-## Network
+## Application identity\n\n- Application name: AustraliaCash Wallet\n- Windows data directory: `%APPDATA%\\aus`\n- Linux data directory: `~/.aus`\n- macOS data directory: `~/Library/Application Support/aus`\n- Payment URI scheme: `auscash:`\n- Currency units: AUS, mAUS, uAUS and sat\n\nOn first launch, existing Electrum-LTC data is copied into the new AUS directory when the destination does not already exist. The original directory is retained as a backup. Back up wallet files before upgrading and verify your wallet before removing any old data.\n\n## Network
 
 - Mainnet: AustraliaCash
 - ElectrumX server: `207.148.87.64:50002` (TLS)
