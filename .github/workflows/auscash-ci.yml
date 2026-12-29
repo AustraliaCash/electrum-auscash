@@ -1,0 +1,29 @@
+name: AustraliaCash Electrum CI
+
+on:
+  push:
+    branches: [master, auscash-wallet]
+  pull_request:
+    branches: [master]
+
+jobs:
+  tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecp256k1-dev
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[crypto,tests]"
+      - name: Run AustraliaCash network tests
+        run: python -m pytest electrum_ltc/tests/test_auscash_network.py -v
+      - name: Run Electrum test suite
+        run: python -m pytest electrum_ltc/tests -q
