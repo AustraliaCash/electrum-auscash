@@ -6,7 +6,7 @@ Comment=Lightweight AustraliaCash Client
 Exec=sh -c "PATH=\"\\$HOME/.local/bin:\\$PATH\"; electrum-auscash %u"
 GenericName[en_US]=AustraliaCash Wallet
 GenericName=AustraliaCash Wallet
-Icon=electrum-auscash
+Icon=electrum-ltc
 Name[en_US]=Electrum AustraliaCash Wallet
 Name=Electrum AustraliaCash Wallet
 Categories=Finance;Network;
