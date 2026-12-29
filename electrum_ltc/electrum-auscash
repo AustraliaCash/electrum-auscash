@@ -32,7 +32,7 @@ _min_python_version_tuple = tuple(map(int, (MIN_PYTHON_VERSION.split("."))))
 
 
 if sys.version_info[:3] < _min_python_version_tuple:
-    sys.exit("Error: Electrum requires Python version >= %s..." % MIN_PYTHON_VERSION)
+    sys.exit("Error: AustraliaCash Wallet requires Python version >= %s..." % MIN_PYTHON_VERSION)
 
 
 import warnings
@@ -330,7 +330,7 @@ def main():
             'gui': android_gui,
             'single_password': True,
         }
-        if util.get_android_package_name() == "org.electrum_ltc.testnet.electrum_ltc":
+        if util.get_android_package_name() == "org.australiacash.wallet.testnet":
             # ~hack for easier testnet builds. pkgname subject to change.
             config_options['testnet'] = True
     else:
