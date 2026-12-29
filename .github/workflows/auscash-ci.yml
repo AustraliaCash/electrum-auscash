@@ -1,6 +1,7 @@
 name: AustraliaCash Electrum CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [master, auscash-wallet]
   pull_request:
@@ -22,7 +23,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[crypto,tests]"
+          python -m pip install pytest -e ".[crypto,tests]"
       - name: Run AustraliaCash network tests
         run: python -m pytest electrum_ltc/tests/test_auscash_network.py -v
       - name: Run Electrum test suite
