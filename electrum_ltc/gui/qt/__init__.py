@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 #
-# AustraliaCash - lightweight Bitcoin client
+# Electrum - lightweight Bitcoin client
 # Copyright (C) 2012 thomasv@gitorious
 #
 # Permission is hereby granted, free of charge, to any person
@@ -62,11 +62,11 @@ from electrum_ltc.util import (UserCancelled, profiler, send_exception_to_crash_
 from electrum_ltc.wallet import Wallet, Abstract_Wallet
 from electrum_ltc.wallet_db import WalletDB
 from electrum_ltc.logging import Logger
-from electrum_ltc.gui import BaseAustraliaCashGui
+from electrum_ltc.gui import BaseElectrumGui
 
 from .installwizard import InstallWizard, WalletAlreadyOpenInMemory
 from .util import get_default_language, read_QIcon, ColorScheme, custom_message_box, MessageBoxMixin
-from .main_window import AustraliaCashWindow
+from .main_window import ElectrumWindow
 from .network_dialog import NetworkDialog
 from .stylesheet_patcher import patch_qt_stylesheet
 from .lightning_dialog import LightningDialog
@@ -80,7 +80,7 @@ if TYPE_CHECKING:
 
 
 class OpenFileEventFilter(QObject):
-    def __init__(self, windows: Sequence[AustraliaCashWindow]):
+    def __init__(self, windows: Sequence[ElectrumWindow]):
         self.windows = windows
         super(OpenFileEventFilter, self).__init__()
 
@@ -92,7 +92,7 @@ class OpenFileEventFilter(QObject):
         return False
 
 
-class QAustraliaCashApplication(QApplication):
+class QElectrumApplication(QApplication):
     new_window_signal = pyqtSignal(str, object)
     quit_signal = pyqtSignal()
     refresh_tabs_signal = pyqtSignal()
@@ -103,7 +103,7 @@ class QAustraliaCashApplication(QApplication):
 
 
 
-class AustraliaCashGui(BaseAustraliaCashGui, Logger):
+class ElectrumGui(BaseElectrumGui, Logger):
 
     network_dialog: Optional['NetworkDialog']
     lightning_dialog: Optional['LightningDialog']
@@ -112,21 +112,21 @@ class AustraliaCashGui(BaseAustraliaCashGui, Logger):
     @profiler
     def __init__(self, *, config: 'SimpleConfig', daemon: 'Daemon', plugins: 'Plugins'):
         set_language(config.get('language', get_default_language()))
-        BaseAustraliaCashGui.__init__(self, config=config, daemon=daemon, plugins=plugins)
+        BaseElectrumGui.__init__(self, config=config, daemon=daemon, plugins=plugins)
         Logger.__init__(self)
         self.logger.info(f"Qt GUI starting up... Qt={QtCore.QT_VERSION_STR}, PyQt={QtCore.PYQT_VERSION_STR}")
         # Uncomment this call to verify objects are being properly
         # GC-ed when windows are closed
         #network.add_jobs([DebugMem([Abstract_Wallet, SPV, Synchronizer,
-        #                            AustraliaCashWindow], interval=5)])
+        #                            ElectrumWindow], interval=5)])
         if hasattr(QtCore.Qt, "AA_ShareOpenGLContexts"):
             QtCore.QCoreApplication.setAttribute(QtCore.Qt.AA_ShareOpenGLContexts)
         if hasattr(QGuiApplication, 'setDesktopFileName'):
             QGuiApplication.setDesktopFileName('electrum-auscash.desktop')
         self.gui_thread = threading.current_thread()
-        self.windows = []  # type: List[AustraliaCashWindow]
+        self.windows = []  # type: List[ElectrumWindow]
         self.efilter = OpenFileEventFilter(self.windows)
-        self.app = QAustraliaCashApplication(sys.argv)
+        self.app = QElectrumApplication(sys.argv)
         self.app.installEventFilter(self.efilter)
         self.app.setWindowIcon(read_QIcon("electrum-ltc.png"))
         self._cleaned_up = False
@@ -153,7 +153,7 @@ class AustraliaCashGui(BaseAustraliaCashGui, Logger):
 
     def _init_tray(self):
         self.tray = QSystemTrayIcon(self.tray_icon(), None)
-        self.tray.setToolTip('AustraliaCash Wallet')
+        self.tray.setToolTip('Electrum Wallet')
         self.tray.activated.connect(self.tray_activated)
         self.build_tray_menu()
         self.tray.show()
@@ -208,7 +208,7 @@ class AustraliaCashGui(BaseAustraliaCashGui, Logger):
             submenu.addAction(_("Close"), window.close)
         m.addAction(_("Dark/Light"), self.toggle_tray_icon)
         m.addSeparator()
-        m.addAction(_("Exit AustraliaCash"), self.app.quit)
+        m.addAction(_("Exit Electrum"), self.app.quit)
 
     def tray_icon(self):
         if self.dark_icon:
@@ -302,7 +302,7 @@ class AustraliaCashGui(BaseAustraliaCashGui, Logger):
         self.network_dialog.show()
 
     def _create_window_for_wallet(self, wallet):
-        w = AustraliaCashWindow(self, wallet)
+        w = ElectrumWindow(self, wallet)
         self.windows.append(w)
         self.build_tray_menu()
         w.warn_if_testnet()
@@ -310,7 +310,7 @@ class AustraliaCashGui(BaseAustraliaCashGui, Logger):
         return w
 
     def count_wizards_in_progress(func):
-        def wrapper(self: 'AustraliaCashGui', *args, **kwargs):
+        def wrapper(self: 'ElectrumGui', *args, **kwargs):
             with self._num_wizards_lock:
                 self._num_wizards_in_progress += 1
             try:
@@ -329,7 +329,7 @@ class AustraliaCashGui(BaseAustraliaCashGui, Logger):
             *,
             app_is_starting: bool = False,
             force_wizard: bool = False,
-    ) -> Optional[AustraliaCashWindow]:
+    ) -> Optional[ElectrumWindow]:
         '''Raises the window for the wallet if it is open.  Otherwise
         opens the wallet and creates a new window for it'''
         wallet = None
@@ -414,7 +414,7 @@ class AustraliaCashGui(BaseAustraliaCashGui, Logger):
         self.daemon.add_wallet(wallet)
         return wallet
 
-    def close_window(self, window: AustraliaCashWindow):
+    def close_window(self, window: ElectrumWindow):
         if window in self.windows:
             self.windows.remove(window)
         self.build_tray_menu()
