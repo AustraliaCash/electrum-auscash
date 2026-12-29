@@ -11,6 +11,7 @@ include contrib/deterministic-build/requirements*.txt
 include contrib/*.sh
 
 graft auscash
+graft electrum_ltc
 prune auscash/tests
 graft contrib/udev
 

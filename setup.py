@@ -60,11 +60,12 @@ setup(
     python_requires='>={}'.format(MIN_PYTHON_VERSION),
     install_requires=requirements,
     extras_require=extras_require,
-    packages=(['auscash',]
+    packages=(['auscash', 'electrum_ltc',]
               + [('auscash.'+pkg) for pkg in
                  find_packages('auscash', exclude=["tests", "gui.kivy", "gui.kivy.*"])]),
     package_dir={
-        'auscash': 'auscash'
+        'auscash': 'auscash',
+        'electrum_ltc': 'electrum_ltc'
     },
     # Note: MANIFEST.in lists what gets included in the tar.gz, and the
     # package_data kwarg lists what gets put in site-packages when pip installing the tar.gz.

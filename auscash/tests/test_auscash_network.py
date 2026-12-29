@@ -1,4 +1,4 @@
-from electrum_ltc import bitcoin, constants
+from auscash import bitcoin, constants
 
 
 def test_auscash_mainnet_parameters():
@@ -62,13 +62,13 @@ def test_auscash_testnet_parameters():
 
 
 def test_auscash_currency_and_uri_identity():
-    from electrum_ltc import util
+    from auscash import util
     assert util.base_units == {"AUS": 8, "mAUS": 5, "uAUS": 2, "sat": 0}
     assert util.BITCOIN_BIP21_URI_SCHEME == "auscash"
 
 
 def test_windows_user_dir_migrates_legacy_wallet_without_deleting_it(tmp_path, monkeypatch):
-    from electrum_ltc import util
+    from auscash import util
 
     roaming = tmp_path / "Roaming"
     legacy = roaming / "Electrum-LTC"
