@@ -5,8 +5,8 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules, coll
 import sys, os
 
 PACKAGE='Electrum-LTC'
-PYPKG='electrum_ltc'
-MAIN_SCRIPT='run_electrum'
+PYPKG='auscash'
+MAIN_SCRIPT='run_auscash'
 ICONS_FILE=PYPKG + '/gui/icons/electrum.icns'
 
 
@@ -27,8 +27,8 @@ hiddenimports += collect_submodules('keepkeylib')
 hiddenimports += collect_submodules('websocket')
 hiddenimports += collect_submodules('ckcc')
 hiddenimports += collect_submodules('bitbox02')
-hiddenimports += ['electrum_ltc.plugins.jade.jade']
-hiddenimports += ['electrum_ltc.plugins.jade.jadepy.jade']
+hiddenimports += ['auscash.plugins.jade.jade']
+hiddenimports += ['auscash.plugins.jade.jadepy.jade']
 hiddenimports += ['_scrypt', 'PyQt5.QtPrintSupport']  # needed by Revealer
 
 datas = [
@@ -48,33 +48,33 @@ datas += collect_data_files('ckcc')
 datas += collect_data_files('bitbox02')
 
 # Add libusb so Trezor and Safe-T mini will work
-binaries = [(electrum + "electrum_ltc/libusb-1.0.dylib", ".")]
-binaries += [(electrum + "electrum_ltc/libsecp256k1.0.dylib", ".")]
-binaries += [(electrum + "electrum_ltc/libzbar.0.dylib", ".")]
+binaries = [(electrum + "auscash/libusb-1.0.dylib", ".")]
+binaries += [(electrum + "auscash/libsecp256k1.0.dylib", ".")]
+binaries += [(electrum + "auscash/libzbar.0.dylib", ".")]
 
 # Workaround for "Retro Look":
 binaries += [b for b in collect_dynamic_libs('PyQt5') if 'macstyle' in b[0]]
 
 # We don't put these files in to actually include them in the script but to make the Analysis method scan them for imports
 a = Analysis([electrum+ MAIN_SCRIPT,
-              electrum+'electrum_ltc/gui/qt/main_window.py',
-              electrum+'electrum_ltc/gui/qt/qrreader/qtmultimedia/camera_dialog.py',
-              electrum+'electrum_ltc/gui/text.py',
-              electrum+'electrum_ltc/util.py',
-              electrum+'electrum_ltc/wallet.py',
-              electrum+'electrum_ltc/simple_config.py',
-              electrum+'electrum_ltc/bitcoin.py',
-              electrum+'electrum_ltc/blockchain.py',
-              electrum+'electrum_ltc/dnssec.py',
-              electrum+'electrum_ltc/commands.py',
-              electrum+'electrum_ltc/plugins/cosigner_pool/qt.py',
-              electrum+'electrum_ltc/plugins/trezor/qt.py',
-              electrum+'electrum_ltc/plugins/safe_t/client.py',
-              electrum+'electrum_ltc/plugins/safe_t/qt.py',
-              electrum+'electrum_ltc/plugins/keepkey/qt.py',
-              electrum+'electrum_ltc/plugins/ledger/qt.py',
-              electrum+'electrum_ltc/plugins/coldcard/qt.py',
-              electrum+'electrum_ltc/plugins/jade/qt.py',
+              electrum+'auscash/gui/qt/main_window.py',
+              electrum+'auscash/gui/qt/qrreader/qtmultimedia/camera_dialog.py',
+              electrum+'auscash/gui/text.py',
+              electrum+'auscash/util.py',
+              electrum+'auscash/wallet.py',
+              electrum+'auscash/simple_config.py',
+              electrum+'auscash/bitcoin.py',
+              electrum+'auscash/blockchain.py',
+              electrum+'auscash/dnssec.py',
+              electrum+'auscash/commands.py',
+              electrum+'auscash/plugins/cosigner_pool/qt.py',
+              electrum+'auscash/plugins/trezor/qt.py',
+              electrum+'auscash/plugins/safe_t/client.py',
+              electrum+'auscash/plugins/safe_t/qt.py',
+              electrum+'auscash/plugins/keepkey/qt.py',
+              electrum+'auscash/plugins/ledger/qt.py',
+              electrum+'auscash/plugins/coldcard/qt.py',
+              electrum+'auscash/plugins/jade/qt.py',
               ],
              binaries=binaries,
              datas=datas,
