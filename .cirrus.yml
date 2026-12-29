@@ -104,12 +104,12 @@ task:
     - tar -xaf $BITCOIND_PATH || (rm -f /tmp/bitcoind/* && curl --output $BITCOIND_PATH $BITCOIND_URL && tar -xaf $BITCOIND_PATH)
     - cp -a litecoin-$BITCOIND_VERSION/* /usr/
   bitcoind_service_background_script:
-    - electrum_ltc/tests/regtest/run_bitcoind.sh
+    - auscash/tests/regtest/run_bitcoind.sh
   electrumx_service_background_script:
-    - electrum_ltc/tests/regtest/run_electrumx.sh
+    - auscash/tests/regtest/run_auscashx.sh
   regtest_script:
     - sleep 10s
-    - python3 -m unittest electrum_ltc/tests/regtest.py
+    - python3 -m unittest auscash/tests/regtest.py
   env:
     ELECTRUM_REQUIREMENTS: contrib/requirements/requirements.txt
     # ElectrumX exits with an error without this:
@@ -168,7 +168,7 @@ task:
   binaries_artifacts:
     path: "contrib/build-wine/dist/*"
   env:
-    CIRRUS_WORKING_DIR: /opt/wine64/drive_c/electrum-ltc
+    CIRRUS_WORKING_DIR: /opt/wine64/drive_c/auscash
     CIRRUS_DOCKER_CONTEXT: contrib/build-wine
 
 task:
