@@ -22,6 +22,7 @@
 # SOFTWARE.
 import binascii
 import os, sys, re, json
+import shutil
 from collections import defaultdict, OrderedDict
 from typing import (NamedTuple, Union, TYPE_CHECKING, Tuple, Optional, Callable, Any,
                     Sequence, Dict, Generic, TypeVar, List, Iterable, Set)
@@ -602,19 +603,65 @@ def xor_bytes(a: bytes, b: bytes) -> bytes:
 
 
 def user_dir():
+    """Return the AustraliaCash data directory, migrating legacy wallet data safely.
+
+    The old directory is copied (never deleted) when the AUS directory does not
+    yet exist. This keeps existing Electrum-LTC wallets available as a backup.
+    """
+    if "AUS_DIR" in os.environ:
+        return os.environ["AUS_DIR"]
+    # Keep the old override working for users who explicitly configured it.
     if "ELECTRUMLTC_DIR" in os.environ:
         return os.environ["ELECTRUMLTC_DIR"]
     elif 'ANDROID_DATA' in os.environ:
         return android_data_dir()
+    elif os.name == 'nt':
+        base = os.environ.get("APPDATA") or os.environ.get("LOCALAPPDATA")
+        if not base:
+            return
+        new_path = os.path.join(base, "aus")
+        legacy_paths = []
+        for env_name in ("APPDATA", "LOCALAPPDATA"):
+            root = os.environ.get(env_name)
+            if root:
+                legacy_paths.extend([
+                    os.path.join(root, "Electrum-LTC"),
+                    os.path.join(root, "ltc-electrum"),
+                    os.path.join(root, ".electrum-ltc"),
+                ])
+    elif sys.platform == 'darwin':
+        home = os.path.expanduser("~")
+        new_path = os.path.join(home, "Library", "Application Support", "aus")
+        legacy_paths = [
+            os.path.join(home, "Library", "Application Support", "Electrum-LTC"),
+            os.path.join(home, "Library", "Application Support", "ltc-electrum"),
+            os.path.join(home, ".electrum-ltc"),
+        ]
     elif os.name == 'posix':
-        return os.path.join(os.environ["HOME"], ".electrum-ltc")
-    elif "APPDATA" in os.environ:
-        return os.path.join(os.environ["APPDATA"], "Electrum-LTC")
-    elif "LOCALAPPDATA" in os.environ:
-        return os.path.join(os.environ["LOCALAPPDATA"], "Electrum-LTC")
+        home = os.path.expanduser("~")
+        new_path = os.path.join(home, ".aus")
+        legacy_paths = [
+            os.path.join(home, ".electrum-ltc"),
+            os.path.join(home, ".ltc-electrum"),
+        ]
     else:
-        #raise Exception("No home directory found in environment variables.")
         return
+
+    if not os.path.exists(new_path):
+        for legacy_path in legacy_paths:
+            if os.path.isdir(legacy_path):
+                try:
+                    os.makedirs(os.path.dirname(new_path), exist_ok=True)
+                    shutil.copytree(legacy_path, new_path)
+                    _logger.info("Migrated wallet data from %s to %s (legacy copy retained)",
+                                 legacy_path, new_path)
+                    break
+                except Exception as e:
+                    _logger.warning("Could not migrate legacy wallet data from %s: %s",
+                                    legacy_path, e)
+                    # Continue using the old directory rather than opening an empty wallet.
+                    return legacy_path
+    return new_path
 
 
 def resource_path(*parts):
