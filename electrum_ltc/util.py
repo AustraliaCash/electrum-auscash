@@ -83,11 +83,11 @@ def all_subclasses(cls) -> Set:
 ca_path = certifi.where()
 
 
-base_units = {'LTC':8, 'mLTC':5, 'uLTC':2, 'sat':0}
+base_units = {'AUS':8, 'mAUS':5, 'uAUS':2, 'sat':0}
 base_units_inverse = inv_dict(base_units)
 base_units_list = ['LTC', 'mLTC', 'uLTC', 'sat']  # list(dict) does not guarantee order
 
-DECIMAL_POINT_DEFAULT = 8  # LTC
+DECIMAL_POINT_DEFAULT = 8  # AUS
 
 
 class UnknownBaseUnit(Exception): pass
@@ -976,7 +976,7 @@ def block_explorer_URL(config: 'SimpleConfig', kind: str, item: str) -> Optional
 
 
 # note: when checking against these, use .lower() to support case-insensitivity
-BITCOIN_BIP21_URI_SCHEME = 'litecoin'
+BITCOIN_BIP21_URI_SCHEME = 'auscash'
 LIGHTNING_URI_SCHEME = 'lightning'
 
 
