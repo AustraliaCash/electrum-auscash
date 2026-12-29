@@ -97,7 +97,7 @@ class BitcoinTestnet(AbstractNet):
     DEFAULT_SERVERS = read_json('servers_testnet.json', {})
     CHECKPOINTS = []
     XPRV_HEADERS = {
-        'standard': 0x04358394,
+        'standard': _AUS_XPRV,
         'p2wpkh-p2sh': 0x044a4e28,
         'p2wsh-p2sh': 0x024285b5,
         'p2wpkh': 0x045f18bc,
