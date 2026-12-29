@@ -1,8 +1,8 @@
 include LICENCE RELEASE-NOTES AUTHORS
 include README.md
-include electrum-auscash.desktop
+include auscash.desktop
 include *.py
-include run_electrum
+include run_auscash
 recursive-include packages *.py
 recursive-include packages cacert.pem
 
@@ -10,14 +10,14 @@ include contrib/requirements/requirements*.txt
 include contrib/deterministic-build/requirements*.txt
 include contrib/*.sh
 
-graft electrum_ltc
-prune electrum_ltc/tests
+graft auscash
+prune auscash/tests
 graft contrib/udev
 
-exclude electrum_ltc/*.so
-exclude electrum_ltc/*.so.0
-exclude electrum_ltc/*.dll
-exclude electrum_ltc/*.dylib
+exclude auscash/*.so
+exclude auscash/*.so.0
+exclude auscash/*.dll
+exclude auscash/*.dylib
 
 global-exclude __pycache__
 global-exclude *.py[co~]

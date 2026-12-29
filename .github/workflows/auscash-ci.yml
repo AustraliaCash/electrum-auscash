@@ -25,4 +25,4 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pytest -e ".[crypto,tests]"
       - name: Run AustraliaCash wallet tests
-        run: python -m pytest electrum_ltc/tests/test_auscash_network.py -v
+        run: python -m pytest auscash/tests/test_auscash_network.py -v
