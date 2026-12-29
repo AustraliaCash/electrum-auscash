@@ -6,12 +6,12 @@ Comment=Lightweight AustraliaCash Client
 Exec=sh -c "PATH=\"\\$HOME/.local/bin:\\$PATH\"; electrum-auscash %u"
 GenericName[en_US]=AustraliaCash Wallet
 GenericName=AustraliaCash Wallet
-Icon=electrum-ltc
-Name[en_US]=Electrum AustraliaCash Wallet
-Name=Electrum AustraliaCash Wallet
+Icon=australiacash
+Name[en_US]=AustraliaCash Wallet
+Name=AustraliaCash Wallet
 Categories=Finance;Network;
 StartupNotify=true
-StartupWMClass=electrum-auscash
+StartupWMClass=australiacash
 Terminal=false
 Type=Application
 MimeType=x-scheme-handler/auscash;
