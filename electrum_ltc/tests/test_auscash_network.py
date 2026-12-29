@@ -12,26 +12,44 @@ def test_auscash_mainnet_parameters():
     assert net.XPRV_HEADERS["standard"] == 0x0566AAF2
 
 
-def test_auscash_mainnet_address_encodings():
+def test_auscash_mainnet_address_encodings_and_roundtrip():
     constants.set_mainnet()
     payload = bytes.fromhex("11" * 20)
-    legacy = bitcoin.hash160_to_p2pkh(payload)
-    script = bitcoin.hash160_to_p2sh(payload)
-    witness = bitcoin.hash_to_segwit_addr(payload, 0)
-    assert legacy.startswith("A")
-    assert script.startswith("S")
-    assert witness.startswith("aus1")
-    assert bitcoin.is_address(legacy)
-    assert bitcoin.is_address(script)
-    assert bitcoin.is_address(witness)
+    addresses = (
+        bitcoin.hash160_to_p2pkh(payload),
+        bitcoin.hash160_to_p2sh(payload),
+        bitcoin.hash_to_segwit_addr(payload, 0),
+    )
+    assert addresses[0].startswith("A")
+    assert addresses[1].startswith("S")
+    assert addresses[2].startswith("aus1")
+    for address in addresses:
+        assert bitcoin.is_address(address)
+        script = bitcoin.address_to_script(address)
+        assert bitcoin.script_to_address(script) == address
 
 
-def test_auscash_wif_prefix():
+def test_auscash_wif_export_import_roundtrip():
     constants.set_mainnet()
     secret = bytes.fromhex("01" * 32)
     exported = bitcoin.serialize_privkey(secret, True, "p2pkh")
     _, encoded = exported.split(":", 1)
     assert bitcoin.DecodeBase58Check(encoded)[0] == 23
+    txin_type, imported, compressed = bitcoin.deserialize_privkey(exported)
+    assert txin_type == "p2pkh"
+    assert imported == secret
+    assert compressed is True
+
+
+def test_auscash_internal_segwit_wif_roundtrip():
+    constants.set_mainnet()
+    secret = bytes.fromhex("02" * 32)
+    exported = bitcoin.serialize_privkey(secret, True, "p2wpkh", internal_use=True)
+    assert bitcoin.DecodeBase58Check(exported)[0] == (constants.net.WIF_PREFIX + bitcoin.WIF_SCRIPT_TYPES["p2wpkh"]) & 255
+    txin_type, imported, compressed = bitcoin.deserialize_privkey(exported)
+    assert txin_type == "p2wpkh"
+    assert imported == secret
+    assert compressed is True
 
 
 def test_auscash_testnet_parameters():
