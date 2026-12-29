@@ -86,3 +86,11 @@ def test_windows_user_dir_migrates_legacy_wallet_without_deleting_it(tmp_path, m
     assert new_dir == str(roaming / "aus")
     assert (roaming / "aus" / "wallets" / "default_wallet").read_text(encoding="utf-8") == "wallet-data"
     assert wallet.read_text(encoding="utf-8") == "wallet-data"
+
+
+def test_legacy_namespace_alias_uses_same_module_objects():
+    import electrum_ltc
+    import electrum_ltc.bitcoin as legacy_bitcoin
+    from auscash import bitcoin as auscash_bitcoin
+    assert electrum_ltc.__name__ == "auscash"
+    assert legacy_bitcoin is auscash_bitcoin
