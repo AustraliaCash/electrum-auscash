@@ -94,3 +94,14 @@ def test_legacy_namespace_alias_uses_same_module_objects():
     from auscash import bitcoin as auscash_bitcoin
     assert electrum_ltc.__name__ == "auscash"
     assert legacy_bitcoin is auscash_bitcoin
+
+
+def test_mainnet_block_explorer_is_australiacash():
+    from auscash import util
+    constants.set_mainnet()
+    assert util.block_explorer_info() == {
+        "AustraliaCash Explorer": (
+            "https://australiacash.github.io/simple-explorer/",
+            {"tx": "tx/", "addr": "address/"},
+        )
+    }

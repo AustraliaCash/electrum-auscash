@@ -873,34 +873,13 @@ def time_difference(distance_in_time, include_seconds):
         return "over %d years" % (round(distance_in_minutes / 525600))
 
 mainnet_block_explorers = {
-    'Bitaps.com': ('https://ltc.bitaps.com/',
-                        {'tx': '', 'addr': ''}),
-    'Blockchair.com': ('https://blockchair.com/litecoin/',
-                        {'tx': 'transaction/', 'addr': 'address/'}),
-    'Blockchair.com (Tor)': ('http://blkchairbknpn73cfjhevhla7rkp4ed5gg2knctvv7it4lioy22defid.onion/litecoin/',
-                        {'tx': 'transaction/', 'addr': 'address/'}),
-    'BlockCypher.com': ('https://live.blockcypher.com/ltc/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'explorer.litecoin.net': ('http://explorer.litecoin.net/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'LiteCore': ('https://insight.litecore.io/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'SoChain': ('https://chain.so/',
-                        {'tx': 'tx/LTC/', 'addr': 'address/LTC/'}),
-    'system default': ('blockchain://12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
+    'AustraliaCash Explorer': ('https://australiacash.github.io/simple-explorer/',
+                               {'tx': 'tx/', 'addr': 'address/'}),
 }
 
-testnet_block_explorers = {
-    'Bitaps.com': ('https://tltc.bitaps.com/',
-                       {'tx': '', 'addr': ''}),
-    'LiteCore': ('https://testnet.litecore.io/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'SoChain': ('https://chain.so/',
-                        {'tx': 'tx/LTCTEST/', 'addr': 'address/LTCTEST/'}),
-    'system default': ('blockchain://4966625a4b2851d9fdee139e56211a0d88575f59ed816ff5e6a63deb4e3e29a0/',
-                       {'tx': 'tx/', 'addr': 'address/'}),
-}
+# No public AustraliaCash testnet explorer is currently configured.
+testnet_block_explorers = {}
+
 
 signet_block_explorers = {
     'bc-2.jp': ('https://explorer.bc-2.jp/',
@@ -933,12 +912,11 @@ def block_explorer(config: 'SimpleConfig') -> Optional[str]:
     """
     if config.get('block_explorer_custom') is not None:
         return None
-    default_ = 'Bitaps.com'
+    available = block_explorer_info()
+    default_ = next(iter(available), None)
     be_key = config.get('block_explorer', default_)
-    be_tuple = block_explorer_info().get(be_key)
-    if be_tuple is None:
+    if be_key not in available:
         be_key = default_
-    assert isinstance(be_key, str), f"{be_key!r} should be str"
     return be_key
 
 
@@ -995,12 +973,12 @@ def parse_URI(uri: str, on_pr: Callable = None, *, loop=None) -> dict:
 
     if ':' not in uri:
         if not bitcoin.is_address(uri):
-            raise InvalidBitcoinURI("Not a litecoin address")
+            raise InvalidBitcoinURI("Not an AustraliaCash address")
         return {'address': uri}
 
     u = urllib.parse.urlparse(uri)
     if u.scheme.lower() != BITCOIN_BIP21_URI_SCHEME:
-        raise InvalidBitcoinURI("Not a litecoin URI")
+        raise InvalidBitcoinURI("Not an AustraliaCash URI")
     address = u.path
 
     # python for android fails to parse query
@@ -1017,7 +995,7 @@ def parse_URI(uri: str, on_pr: Callable = None, *, loop=None) -> dict:
     out = {k: v[0] for k, v in pq.items()}
     if address:
         if not bitcoin.is_address(address):
-            raise InvalidBitcoinURI(f"Invalid litecoin address: {address}")
+            raise InvalidBitcoinURI(f"Invalid AustraliaCash address: {address}")
         out['address'] = address
     if 'amount' in out:
         am = out['amount']

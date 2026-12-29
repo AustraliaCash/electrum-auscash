@@ -243,7 +243,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         if self.config.get("is_maximized"):
             self.showMaximized()
 
-        self.setWindowIcon(read_QIcon("electrum-ltc.png"))
+        self.setWindowIcon(read_QIcon("auscash.png"))
         self.init_menubar()
 
         wrtabs = weakref.proxy(tabs)
@@ -543,8 +543,8 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         if self.wallet.is_watching_only():
             msg = ' '.join([
                 _("This wallet is watching-only."),
-                _("This means you will not be able to spend litecoins with it."),
-                _("Make sure you own the seed phrase or the private keys, before you request litecoins to be sent to this wallet.")
+                _("This means you will not be able to spend AUS with it."),
+                _("Make sure you own the seed phrase or the private keys, before you request AUS to be sent to this wallet.")
             ])
             self.show_warning(msg, title=_('Watch-only wallet'))
 
