@@ -340,8 +340,11 @@ class Blockchain(Logger):
                 prev_hash = constants.net.GENESIS
                 headers_cache[0] = header
                 continue
-            target = self.get_target_for_height(height, headers_cache)
-            self.verify_header(header, prev_hash, target, expected_header_hash)
+            try:
+                target = self.get_target_for_height(height, headers_cache)
+                self.verify_header(header, prev_hash, target, expected_header_hash)
+            except Exception as e:
+                raise InvalidHeader(f"header verification failed at height {height}: {e}") from e
             prev_hash = hash_header(header)
             headers_cache[height] = header
 
