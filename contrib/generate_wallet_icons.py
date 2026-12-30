@@ -20,6 +20,8 @@ def render_png(renderer, size):
     painter = QPainter(image)
     renderer.render(painter)
     painter.end()
+    if image.pixelColor(size // 2, size // 2).alpha() == 0:
+        raise RuntimeError("AustraliaCash SVG rendered a transparent/empty icon")
     buffer = QBuffer()
     buffer.open(QIODevice.WriteOnly)
     if not image.save(buffer, "PNG"):
