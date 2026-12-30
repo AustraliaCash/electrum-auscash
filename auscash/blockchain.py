@@ -582,7 +582,15 @@ class Blockchain(Logger):
             timespan = constants.net.POW_TARGET_TIMESPAN
             actual = max(timespan // 4, min(actual, timespan * 4))
             target = self.bits_to_target(previous['bits'])
-            return min(MAX_TARGET, (target * actual) // timespan)
+            # Match Core's 256-bit overflow-avoidance shift exactly. This can
+            # affect the compact target by a few low bits near the PoW limit.
+            shift = target.bit_length() > MAX_TARGET.bit_length() - 1
+            if shift:
+                target >>= 1
+            target = (target * actual) // timespan
+            if shift:
+                target <<= 1
+            return min(MAX_TARGET, target)
 
         # AustraliaCash Core's post-720000 17-block LWMA-style averaging rule.
         window = constants.net.POW_AVERAGING_WINDOW
