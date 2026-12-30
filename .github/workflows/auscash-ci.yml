@@ -27,6 +27,6 @@ jobs:
       - name: Verify native AustraliaCash icon renderer
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python contrib/generate_wallet_icons.py --check
+        run: python contrib/generate_wallet_icons.py --check --windows
       - name: Run AustraliaCash wallet tests
         run: python -m pytest auscash/tests/test_auscash_network.py -v
