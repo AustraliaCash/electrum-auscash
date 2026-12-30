@@ -4,7 +4,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules, coll
 
 import sys, os
 
-PACKAGE='Electrum-LTC'
+PACKAGE='AustraliaCash'
 PYPKG='auscash'
 MAIN_SCRIPT='run_auscash'
 ICONS_FILE=PYPKG + '/gui/icons/electrum.icns'
@@ -125,10 +125,10 @@ app = BUNDLE(
         'NSSupportsAutomaticGraphicsSwitching': 'True',
         'CFBundleURLTypes':
             [{
-                'CFBundleURLName': 'litecoin',
-                'CFBundleURLSchemes': ['litecoin', ],
+                'CFBundleURLName': 'AustraliaCash',
+                'CFBundleURLSchemes': ['auscash', ],
             }],
         'LSMinimumSystemVersion': '10.13.0',
-        'NSCameraUsageDescription': 'Electrum would like to access the camera to scan for QR codes',
+        'NSCameraUsageDescription': 'AustraliaCash Wallet would like to access the camera to scan for QR codes',
     },
 )

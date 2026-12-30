@@ -5,7 +5,7 @@ set -e
 # Parameterize
 PYTHON_VERSION=3.9.13
 PY_VER_MAJOR="3.9"  # as it appears in fs paths
-PACKAGE=Electrum-LTC
+PACKAGE=AustraliaCash
 GIT_REPO=https://github.com/pooler/auscash
 
 export GCC_STRIP_BINARIES="1"
