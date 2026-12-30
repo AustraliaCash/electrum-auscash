@@ -30,7 +30,12 @@ class _LegacyNamespaceFinder(importlib.abc.MetaPathFinder):
         target_name = "auscash." + fullname[len(prefix):]
         try:
             importlib.import_module(target_name)
-        except ModuleNotFoundError:
+        except ModuleNotFoundError as e:
+            # Only treat a missing target module as an absent legacy alias.
+            # Re-raise missing dependencies inside an existing target module;
+            # otherwise the bridge hides the real packaging failure.
+            if e.name != target_name:
+                raise
             return None
         return importlib.util.spec_from_loader(
             fullname, _LegacyNamespaceLoader(target_name)
