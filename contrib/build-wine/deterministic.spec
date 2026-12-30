@@ -22,11 +22,27 @@ hiddenimports = []
 # legacy electrum_ltc paths, while the implementation lives under auscash.
 auscash_submodules = collect_submodules('auscash')
 hiddenimports += auscash_submodules
-# Imported through the electrum_ltc compatibility bridge at GUI startup.
-hiddenimports += ['auscash.base_wizard', 'auscash.slip39']
+# Modules imported through the electrum_ltc compatibility bridge at GUI startup.
+# Keep these explicit: PyInstaller's submodule discovery can omit modules whose
+# imports are only reached through the legacy namespace bridge.
+hiddenimports += [
+    'auscash.base_wizard',
+    'auscash.slip39',
+    'auscash.qrreader',
+    'auscash.qrreader.abstract_base',
+    'auscash.qrreader.zbar',
+]
+# The desktop QR camera implementation is loaded lazily by the Qt GUI.
+hiddenimports += collect_submodules('auscash.gui.qt.qrreader', on_error='raise')
 hiddenimports += [
     'electrum_ltc' + module_name[len('auscash'):]
     for module_name in auscash_submodules
+]
+# Add legacy aliases for the QR reader modules explicitly as well.
+hiddenimports += [
+    'electrum_ltc.qrreader',
+    'electrum_ltc.qrreader.abstract_base',
+    'electrum_ltc.qrreader.zbar',
 ]
 hiddenimports += collect_submodules('pkg_resources')  # workaround for https://github.com/pypa/setuptools/issues/1963
 hiddenimports += collect_submodules('trezorlib')
