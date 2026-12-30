@@ -33,7 +33,7 @@ hiddenimports += [
     'auscash.qrreader.zbar',
 ]
 # The desktop QR camera implementation is loaded lazily by the Qt GUI.
-hiddenimports += collect_submodules('auscash.gui.qt.qrreader', on_error='raise')
+hiddenimports += collect_submodules('auscash.gui.qt.qrreader')
 hiddenimports += [
     'electrum_ltc' + module_name[len('auscash'):]
     for module_name in auscash_submodules
