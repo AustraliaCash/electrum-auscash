@@ -7,6 +7,9 @@ on:
   pull_request:
     branches: [master]
 
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-22.04
@@ -30,3 +33,60 @@ jobs:
         run: python contrib/generate_wallet_icons.py --check --windows
       - name: Run AustraliaCash wallet tests
         run: python -m pytest auscash/tests/test_auscash_network.py -v
+
+  linux-appimage:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Build AustraliaCash AppImage
+        run: |
+          chmod +x contrib/build-linux/appimage/build.sh
+          ELECBUILD_COMMIT=HEAD ./contrib/build-linux/appimage/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AustraliaCash-Linux-x86_64
+          path: dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Build Windows installer and portable executables
+        run: |
+          chmod +x contrib/build-wine/build.sh
+          ELECBUILD_COMMIT=HEAD ./contrib/build-wine/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AustraliaCash-Windows
+          path: contrib/build-wine/dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  source-tarball:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Build source distribution
+        run: |
+          chmod +x contrib/build-linux/sdist/build.sh
+          ELECBUILD_COMMIT=HEAD ./contrib/build-linux/sdist/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AustraliaCash-Source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
