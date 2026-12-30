@@ -23,6 +23,10 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest -e ".[crypto,tests]"
+          python -m pip install pytest -e ".[crypto,gui,tests]"
+      - name: Verify native AustraliaCash icon renderer
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python contrib/generate_wallet_icons.py --check
       - name: Run AustraliaCash wallet tests
         run: python -m pytest auscash/tests/test_auscash_network.py -v
