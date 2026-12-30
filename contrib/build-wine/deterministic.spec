@@ -17,6 +17,9 @@ home = 'C:\\auscash\\'
 
 # see https://github.com/pyinstaller/pyinstaller/issues/2005
 hiddenimports = []
+# electrum_ltc is a compatibility namespace that dynamically redirects imports
+# to auscash.*; PyInstaller cannot follow those imports statically.
+hiddenimports += collect_submodules('auscash')
 hiddenimports += collect_submodules('pkg_resources')  # workaround for https://github.com/pypa/setuptools/issues/1963
 hiddenimports += collect_submodules('trezorlib')
 hiddenimports += collect_submodules('safetlib')
