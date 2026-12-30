@@ -49,6 +49,7 @@ pushd $WINEPREFIX/drive_c/auscash
 # see https://github.com/pypa/pip/issues/2195 -- pip makes a copy of the entire directory
 info "Pip installing Electrum. This might take a long time if the project folder is large."
 $WINE_PYTHON -m pip install --no-build-isolation --no-dependencies --no-warn-script-location .
+$WINE_PYTHON contrib/generate_wallet_icons.py --windows || fail "Could not generate AustraliaCash Windows icon"
 popd
 
 
