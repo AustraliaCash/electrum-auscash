@@ -34,7 +34,8 @@ export FROZENLIST_NO_EXTENSIONS=1
 # if we end up having to compile something, at least give reproducibility a fighting chance
 export LC_ALL=C
 export TZ=UTC
-export SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct)"
+git config --global --add safe.directory "$PROJECT_ROOT"
+export SOURCE_DATE_EPOCH="$(git -C "$PROJECT_ROOT" log -1 --pretty=%ct)"
 export PYTHONHASHSEED="$SOURCE_DATE_EPOCH"
 export BUILD_DATE="$(LC_ALL=C TZ=UTC date +'%b %e %Y' -d @$SOURCE_DATE_EPOCH)"
 export BUILD_TIME="$(LC_ALL=C TZ=UTC date +'%H:%M:%S' -d @$SOURCE_DATE_EPOCH)"
