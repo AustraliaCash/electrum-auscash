@@ -27,7 +27,7 @@ hiddenimports += collect_submodules('ckcc')
 hiddenimports += collect_submodules('bitbox02')
 hiddenimports += ['auscash.plugins.jade.jade']
 hiddenimports += ['auscash.plugins.jade.jadepy.jade']
-hiddenimports += ['_scrypt', 'PyQt5.QtPrintSupport']  # needed by Revealer
+hiddenimports += ['_scrypt', 'PyQt5.QtPrintSupport', 'PyQt5.QtSvg']  # needed by Revealer
 
 
 binaries = []
