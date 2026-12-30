@@ -656,8 +656,18 @@ class Blockchain(Logger):
         return bitsN << 24 | bitsBase
 
     def chainwork_of_header_at_height(self, height: int) -> int:
-        """Work done by a single AustraliaCash header at its actual height."""
-        target = self.get_target_for_height(height)
+        """Return work represented by a validated header's actual nBits.
+
+        Chainwork must use the target encoded in the header, not recalculate
+        the required target. Reading nBits also avoids repeatedly walking the
+        difficulty window while rebuilding the cumulative-work cache.
+        """
+        header = self.read_header(height)
+        if header is None:
+            raise MissingHeader(height)
+        target = self.bits_to_target(header['bits'])
+        if target <= 0 or target > MAX_TARGET:
+            raise InvalidHeader(f"invalid target in header at height {height}")
         return ((2 ** 256 - target - 1) // (target + 1)) + 1
 
     @with_lock
@@ -711,8 +721,13 @@ class Blockchain(Logger):
             self.verify_chunk(idx, data)
             self.save_chunk(idx, data)
             return True
-        except BaseException as e:
-            self.logger.info(f'verify_chunk idx {idx} failed: {repr(e)}')
+        except Exception as e:
+            start_height = idx * 2016
+            end_height = start_height + len(hexdata) // (HEADER_SIZE * 2) - 1
+            self.logger.warning(
+                f"failed to verify header chunk {idx} (heights {start_height}-{end_height}): {e}",
+                exc_info=True,
+            )
             return False
 
     def get_checkpoints(self):
