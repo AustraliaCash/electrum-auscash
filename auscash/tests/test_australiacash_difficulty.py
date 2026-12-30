@@ -1,12 +1,13 @@
 import unittest
 
-from auscash import constants
-from auscash.blockchain import Blockchain
+from electrum_ltc import constants
+from electrum_ltc.blockchain import Blockchain
 
 
 class TestAustraliaCashDifficulty(unittest.TestCase):
 
     def setUp(self):
+        self.original_net = constants.net
         constants.set_mainnet()
         self.chain = object.__new__(Blockchain)
         self.headers = {}
@@ -15,7 +16,7 @@ class TestAustraliaCashDifficulty(unittest.TestCase):
         self.target = Blockchain.bits_to_target(self.bits)
 
     def tearDown(self):
-        constants.set_mainnet()
+        constants.net = self.original_net
 
     def test_legacy_retarget_occurs_every_288_blocks(self):
         self.headers[287] = {'bits': self.bits, 'timestamp': 50000}
