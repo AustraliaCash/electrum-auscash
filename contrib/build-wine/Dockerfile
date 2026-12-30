@@ -1,10 +1,7 @@
 FROM debian:bullseye@sha256:82bab30ed448b8e2509aabe21f40f0607d905b7fd0dec72802627a20274eba55
 
-# need ca-certificates before using snapshot packages
-RUN apt update -qq > /dev/null && apt install -qq --yes --no-install-recommends \
-    ca-certificates
-
-# pin the distro packages.
+# Use the pinned snapshot from the first package operation. The live
+# Bullseye security mirror no longer retains all pinned package versions.
 COPY apt.sources.list /etc/apt/sources.list
 COPY apt.preferences /etc/apt/preferences.d/snapshot
 
@@ -12,7 +9,7 @@ ENV LC_ALL=C.UTF-8 LANG=C.UTF-8
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN dpkg --add-architecture i386 && \
-    apt-get update -q && \
+    apt-get update -q -o Acquire::Check-Valid-Until=false && \
     apt-get install -qy \
         wget \
         gnupg2 \
