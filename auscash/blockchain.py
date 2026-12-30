@@ -323,6 +323,7 @@ class Blockchain(Logger):
         num = len(data) // HEADER_SIZE
         start_height = index * 2016
         prev_hash = self.get_hash(start_height - 1)
+        headers_cache = {}
         for i in range(num):
             height = start_height + i
             try:
@@ -337,10 +338,12 @@ class Blockchain(Logger):
                 if hash_header(header) != constants.net.GENESIS:
                     raise InvalidHeader("server supplied an unexpected genesis header")
                 prev_hash = constants.net.GENESIS
+                headers_cache[0] = header
                 continue
-            target = self.get_target_for_height(height)
+            target = self.get_target_for_height(height, headers_cache)
             self.verify_header(header, prev_hash, target, expected_header_hash)
             prev_hash = hash_header(header)
+            headers_cache[height] = header
 
     @with_lock
     def path(self):
@@ -540,28 +543,28 @@ class Blockchain(Logger):
             return ts
         return self.read_header(height).get('timestamp')
 
-    def get_median_time_past(self, height: int) -> int:
+    def get_median_time_past(self, height: int, headers_cache=None) -> int:
+        headers_cache = headers_cache or {}
         timestamps = []
         for h in range(height, max(-1, height - 11), -1):
-            if h == 0:
-                timestamps.append(self.read_header(0)['timestamp'])
-            else:
-                header = self.read_header(h)
-                if header is None:
-                    raise MissingHeader(h)
-                timestamps.append(header['timestamp'])
+            header = headers_cache.get(h) or self.read_header(h)
+            if header is None:
+                raise MissingHeader(h)
+            timestamps.append(header['timestamp'])
         if len(timestamps) != 11:
             raise MissingHeader(f"not enough headers for median time past at {height}")
         timestamps.sort()
         return timestamps[len(timestamps) // 2]
 
-    def get_target_for_height(self, height: int) -> int:
+    def get_target_for_height(self, height: int, headers_cache=None) -> int:
         """Return the consensus target required for this AustraliaCash block height."""
+        headers_cache = headers_cache or {}
+        read_header = lambda h: headers_cache.get(h) or self.read_header(h)
         if constants.net.TESTNET:
             return MAX_TARGET
         if height <= 0:
             return MAX_TARGET
-        previous = self.read_header(height - 1)
+        previous = read_header(height - 1)
         if previous is None:
             raise MissingHeader(height - 1)
 
@@ -572,7 +575,7 @@ class Blockchain(Logger):
             if height % interval:
                 return self.bits_to_target(previous['bits'])
             blocks_back = interval - 1 if height == interval else interval
-            first = self.read_header(height - 1 - blocks_back)
+            first = read_header(height - 1 - blocks_back)
             if first is None:
                 raise MissingHeader(height - 1 - blocks_back)
             actual = previous['timestamp'] - first['timestamp']
@@ -585,15 +588,15 @@ class Blockchain(Logger):
         window = constants.net.POW_AVERAGING_WINDOW
         targets = []
         for h in range(height - 1, height - 1 - window, -1):
-            header = self.read_header(h)
+            header = read_header(h)
             if header is None:
                 raise MissingHeader(h)
             targets.append(self.bits_to_target(header['bits']))
         average_target = sum(targets) // window
         averaging_timespan = window * constants.net.POST_BLOSSOM_POW_TARGET_SPACING
         first_mtp_height = height - 1 - window
-        last_mtp = self.get_median_time_past(height - 1)
-        first_mtp = self.get_median_time_past(first_mtp_height)
+        last_mtp = self.get_median_time_past(height - 1, headers_cache)
+        first_mtp = self.get_median_time_past(first_mtp_height, headers_cache)
         actual_timespan = last_mtp - first_mtp
         actual_timespan = averaging_timespan + int((actual_timespan - averaging_timespan) / 4)
         minimum = averaging_timespan * (100 - constants.net.POW_MAX_ADJUST_UP) // 100
