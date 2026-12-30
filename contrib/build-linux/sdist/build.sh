@@ -42,7 +42,7 @@ else
 fi
 
 info "building binary..."
-docker run -i \
+docker run -i --user root \
     --name electrum-sdist-builder-cont \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/opt/auscash \
     --rm \
