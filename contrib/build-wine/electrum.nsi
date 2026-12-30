@@ -129,6 +129,7 @@ Section
   CreateDirectory "$SMPROGRAMS\${PRODUCT_NAME}"
   CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\Uninstall.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\Uninstall.exe" 0
   CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME}.lnk" "$INSTDIR\auscash-${PRODUCT_VERSION}.exe" "" "$INSTDIR\auscash-${PRODUCT_VERSION}.exe" 0
+  CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME} Diagnostic (Console).lnk" "$INSTDIR\auscash-${PRODUCT_VERSION}-debug.exe" "" "$INSTDIR\auscash-${PRODUCT_VERSION}-debug.exe" 0
   CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME} Testnet.lnk" "$INSTDIR\auscash-${PRODUCT_VERSION}.exe" "--testnet" "$INSTDIR\auscash-${PRODUCT_VERSION}.exe" 0
 
 
