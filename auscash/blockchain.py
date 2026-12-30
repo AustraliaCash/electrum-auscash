@@ -331,6 +331,13 @@ class Blockchain(Logger):
                 expected_header_hash = None
             raw_header = data[i*HEADER_SIZE : (i+1)*HEADER_SIZE]
             header = deserialize_header(raw_header, height)
+            if height == 0:
+                # Core treats the genesis block as a special case: its hash is
+                # fixed by chain parameters and it is not checked as ordinary PoW.
+                if hash_header(header) != constants.net.GENESIS:
+                    raise InvalidHeader("server supplied an unexpected genesis header")
+                prev_hash = constants.net.GENESIS
+                continue
             target = self.get_target_for_height(height)
             self.verify_header(header, prev_hash, target, expected_header_hash)
             prev_hash = hash_header(header)
