@@ -6,7 +6,7 @@ Comment=Lightweight AustraliaCash Client
 Exec=sh -c "PATH=\"\\$HOME/.local/bin:\\$PATH\"; auscash %u"
 GenericName[en_US]=AustraliaCash Wallet
 GenericName=AustraliaCash Wallet
-Icon=australiacash
+Icon=auscash
 Name[en_US]=AustraliaCash Wallet
 Name=AustraliaCash Wallet
 Categories=Finance;Network;

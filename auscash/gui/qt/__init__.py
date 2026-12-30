@@ -128,7 +128,7 @@ class ElectrumGui(BaseElectrumGui, Logger):
         self.efilter = OpenFileEventFilter(self.windows)
         self.app = QElectrumApplication(sys.argv)
         self.app.installEventFilter(self.efilter)
-        self.app.setWindowIcon(read_QIcon("auscash.png"))
+        self.app.setWindowIcon(read_QIcon("auscash.svg"))
         self._cleaned_up = False
         # timer
         self.timer = QTimer(self.app)
@@ -212,9 +212,9 @@ class ElectrumGui(BaseElectrumGui, Logger):
 
     def tray_icon(self):
         if self.dark_icon:
-            return read_QIcon('electrum_dark_icon.png')
+            return read_QIcon('auscash.svg')
         else:
-            return read_QIcon('electrum_light_icon.png')
+            return read_QIcon('auscash.svg')
 
     def toggle_tray_icon(self):
         if not self.tray:
