@@ -667,6 +667,11 @@ class Interface(Logger):
                 raise GracefulDisconnect(e)  # probably 'unsupported protocol version'
             if exit_early:
                 return
+            # A malformed/unresponsive server may return None or an invalid
+            # payload. Treat that as a normal connection failure rather than
+            # indexing it and crashing the interface task.
+            if not isinstance(ver, (list, tuple)) or len(ver) < 2:
+                raise GracefulDisconnect(f'invalid server.version response: {ver!r}')
             if ver[1] != version.PROTOCOL_VERSION:
                 raise GracefulDisconnect(f'server violated protocol-version-negotiation. '
                                          f'we asked for {version.PROTOCOL_VERSION!r}, they sent {ver[1]!r}')
