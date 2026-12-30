@@ -105,3 +105,20 @@ def test_mainnet_block_explorer_is_australiacash():
             {"tx": "tx/", "addr": "address/"},
         )
     }
+
+
+def test_australiacash_logo_asset_is_packaged_and_self_contained():
+    import base64
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    logo = Path(__file__).parents[1] / "gui" / "icons" / "auscash.svg"
+    root = ET.parse(logo).getroot()
+    ns = {"svg": "http://www.w3.org/2000/svg", "xlink": "http://www.w3.org/1999/xlink"}
+    assert root.attrib["viewBox"] == "197 20 168 168"
+    assert root.find("svg:title", ns).text == "AustraliaCash kangaroo coin logo"
+    image = root.find("svg:image", ns)
+    embedded = image.attrib["{http://www.w3.org/1999/xlink}href"]
+    assert embedded.startswith("data:image/png;base64,")
+    decoded = base64.b64decode(embedded.split(",", 1)[1], validate=True)
+    assert decoded.startswith(b"\x89PNG\r\n\x1a\n")
