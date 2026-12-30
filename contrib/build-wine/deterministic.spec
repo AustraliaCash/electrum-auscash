@@ -22,6 +22,8 @@ hiddenimports = []
 # legacy electrum_ltc paths, while the implementation lives under auscash.
 auscash_submodules = collect_submodules('auscash')
 hiddenimports += auscash_submodules
+# Imported through the electrum_ltc compatibility bridge at GUI startup.
+hiddenimports += ['auscash.base_wizard']
 hiddenimports += [
     'electrum_ltc' + module_name[len('auscash'):]
     for module_name in auscash_submodules
