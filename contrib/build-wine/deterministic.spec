@@ -23,7 +23,7 @@ hiddenimports = []
 auscash_submodules = collect_submodules('auscash')
 hiddenimports += auscash_submodules
 # Imported through the electrum_ltc compatibility bridge at GUI startup.
-hiddenimports += ['auscash.base_wizard']
+hiddenimports += ['auscash.base_wizard', 'auscash.slip39']
 hiddenimports += [
     'electrum_ltc' + module_name[len('auscash'):]
     for module_name in auscash_submodules
