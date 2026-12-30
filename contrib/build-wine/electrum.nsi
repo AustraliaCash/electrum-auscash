@@ -72,7 +72,7 @@
   !define MUI_ABORTWARNING
   !define MUI_ABORTWARNING_TEXT "Are you sure you wish to abort the installation of ${PRODUCT_NAME}?"
 
-  !define MUI_ICON "..\..\electrum_ltc\gui\icons\auscash.ico"
+  !define MUI_ICON "..\..\auscash\gui\icons\auscash.ico"
 
 ;--------------------------------
 ;Pages
@@ -110,8 +110,8 @@ Section
   Delete "$SMPROGRAMS\${PRODUCT_NAME}\*.*"
 
   ;Files to pack into the installer
-  File /r "dist\electrum-ltc\*.*"
-  File "..\..\electrum_ltc\gui\icons\auscash.ico"
+  File /r "dist\auscash\*.*"
+  File "..\..\auscash\gui\icons\auscash.ico"
 
   ;Store installation folder
   WriteRegStr HKCU "Software\${PRODUCT_NAME}" "" $INSTDIR
@@ -133,10 +133,10 @@ Section
 
 
   ;Links bitcoin: URI's to Electrum
-  WriteRegStr HKCU "Software\Classes\litecoin" "" "URL:AustraliaCash Protocol"
-  WriteRegStr HKCU "Software\Classes\litecoin" "URL Protocol" ""
-  WriteRegStr HKCU "Software\Classes\litecoin" "DefaultIcon" "$\"$INSTDIR\auscash.ico, 0$\""
-  WriteRegStr HKCU "Software\Classes\litecoin\shell\open\command" "" "$\"$INSTDIR\auscash-${PRODUCT_VERSION}.exe$\" $\"%1$\""
+  WriteRegStr HKCU "Software\Classes\auscash" "" "URL:AustraliaCash Protocol"
+  WriteRegStr HKCU "Software\Classes\auscash" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\auscash" "DefaultIcon" "$\"$INSTDIR\auscash.ico, 0$\""
+  WriteRegStr HKCU "Software\Classes\auscash\shell\open\command" "" "$\"$INSTDIR\auscash-${PRODUCT_VERSION}.exe$\" $\"%1$\""
 
   ;Adds an uninstaller possibility to Windows Uninstall or change a program section
   WriteRegStr HKCU "${PRODUCT_UNINST_KEY}" "DisplayName" "$(^Name)"
@@ -167,7 +167,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\${PRODUCT_NAME}\*.*"
   RMDir  "$SMPROGRAMS\${PRODUCT_NAME}"
 
-  DeleteRegKey HKCU "Software\Classes\litecoin"
+  DeleteRegKey HKCU "Software\Classes\auscash"
   DeleteRegKey HKCU "Software\${PRODUCT_NAME}"
   DeleteRegKey HKCU "${PRODUCT_UNINST_KEY}"
 SectionEnd
