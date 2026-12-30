@@ -49,6 +49,14 @@ pushd $WINEPREFIX/drive_c/auscash
 # see https://github.com/pypa/pip/issues/2195 -- pip makes a copy of the entire directory
 info "Pip installing Electrum. This might take a long time if the project folder is large."
 $WINE_PYTHON -m pip install --no-build-isolation --no-dependencies --no-warn-script-location .
+# MANIFEST.in intentionally excludes native DLLs from source distributions.
+# The Windows build creates libsecp256k1-0.dll in the source package, so copy it
+# into the installed package before PyInstaller imports auscash during analysis.
+SECP_DLL="$WINEPREFIX/drive_c/auscash/auscash/libsecp256k1-0.dll"
+SITE_PACKAGES="$WINEPREFIX/drive_c/python3/Lib/site-packages/auscash"
+test -f "$SECP_DLL" || fail "Could not find built libsecp256k1 DLL: $SECP_DLL"
+test -d "$SITE_PACKAGES" || fail "Could not find installed AustraliaCash package: $SITE_PACKAGES"
+cp -f "$SECP_DLL" "$SITE_PACKAGES/libsecp256k1-0.dll" || fail "Could not install libsecp256k1 DLL for PyInstaller"
 $WINE_PYTHON contrib/generate_wallet_icons.py --windows || fail "Could not generate AustraliaCash Windows icon"
 popd
 
