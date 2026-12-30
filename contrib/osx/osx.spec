@@ -7,7 +7,7 @@ import sys, os
 PACKAGE='AustraliaCash'
 PYPKG='auscash'
 MAIN_SCRIPT='run_auscash'
-ICONS_FILE=PYPKG + '/gui/icons/electrum.icns'
+ICONS_FILE=PYPKG + '/gui/icons/auscash.icns'
 
 
 VERSION = os.environ.get("ELECTRUM_VERSION")
