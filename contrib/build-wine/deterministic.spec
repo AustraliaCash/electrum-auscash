@@ -169,7 +169,7 @@ exe_inside_setup_console = EXE(
     a.scripts,
     exclude_binaries=True,
     name=os.path.join('build\\pyi.win32\\auscash', cmdline_name+"-debug"),
-    debug=False,
+    debug=True,
     strip=None,
     upx=False,
     icon=home+'auscash/gui/icons/auscash.ico',
