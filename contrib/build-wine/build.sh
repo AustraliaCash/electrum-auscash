@@ -44,13 +44,13 @@ else
 fi
 
 info "building binary..."
-docker run -i --user root \
+docker run -i \
     --name electrum-wine-builder-cont \
     -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/opt/wine64/drive_c/auscash \
     --rm \
     --workdir /opt/wine64/drive_c/auscash/contrib/build-wine \
     electrum-wine-builder-img \
-    bash -lc 'chown -R root:root /opt/wine64 && ./make_win.sh'
+    bash -lc './make_win.sh'
 
 # make sure resulting binary location is independent of fresh_clone
 if [ ! -z "$ELECBUILD_COMMIT" ] ; then
