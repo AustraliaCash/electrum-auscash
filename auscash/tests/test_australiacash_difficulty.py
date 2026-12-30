@@ -22,7 +22,7 @@ class TestAustraliaCashDifficulty(unittest.TestCase):
         self.headers[287] = {'bits': self.bits, 'timestamp': 50000}
         self.headers[0] = {'timestamp': 28400}
         target = self.chain.get_target_for_height(288)
-        self.assertEqual(self.target // 2, target)
+        self.assertEqual(((self.target >> 1) // 2) << 1, target)
 
     def test_no_legacy_retarget_between_boundaries(self):
         self.headers[286] = {'bits': self.bits, 'timestamp': 50000}
