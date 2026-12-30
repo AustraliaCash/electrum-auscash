@@ -26,6 +26,8 @@ fi
 info "building docker image."
 docker build \
     $DOCKER_BUILD_FLAGS \
+    --build-arg USER_ID="$(id -u)" \
+    --build-arg GROUP_ID="$(id -g)" \
     -t electrum-wine-builder-img \
     "$CONTRIB_WINE"
 
