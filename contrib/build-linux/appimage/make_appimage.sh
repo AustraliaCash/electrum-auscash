@@ -132,7 +132,7 @@ info "installing pip."
 break_legacy_easy_install
 
 
-info "preparing auscash-locale."
+info "preparing electrum-ltc-locale."
 (
     cd "$PROJECT_ROOT"
     git submodule update --init
@@ -140,7 +140,7 @@ info "preparing auscash-locale."
     LOCALE="$PROJECT_ROOT/auscash/locale/"
     # we want the binary to have only compiled (.mo) locale files; not source (.po) files
     rm -rf "$LOCALE"
-    "$CONTRIB/build_locale.sh" "$CONTRIB/deterministic-build/auscash-locale/locale/" "$LOCALE"
+    "$CONTRIB/build_locale.sh" "$CONTRIB/deterministic-build/electrum-ltc-locale/locale/" "$LOCALE"
 )
 
 
