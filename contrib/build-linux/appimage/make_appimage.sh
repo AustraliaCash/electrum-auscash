@@ -19,7 +19,9 @@ PYTHON_VERSION=3.9.15
 PY_VER_MAJOR="3.9"  # as it appears in fs paths
 PKG2APPIMAGE_COMMIT="a9c85b7e61a3a883f4a35c41c5decb5af88b6b5d"
 
-VERSION=$(git describe --tags --dirty --always)
+git config --global --add safe.directory "$PROJECT_ROOT"
+export SOURCE_DATE_EPOCH="$(git -C "$PROJECT_ROOT" log -1 --pretty=%ct)"
+VERSION=$(git -C "$PROJECT_ROOT" describe --tags --dirty --always)
 APPIMAGE="$DISTDIR/auscash-$VERSION-x86_64.AppImage"
 
 . "$CONTRIB"/build_tools_util.sh
