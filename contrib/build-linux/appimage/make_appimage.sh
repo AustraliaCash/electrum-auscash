@@ -91,30 +91,27 @@ cp -f "$DLL_TARGET_DIR/libsecp256k1.so.0" "$APPDIR/usr/lib/libsecp256k1.so.0" ||
 info "building libxcb-util1."
 XCB_UTIL_VERSION="acf790d7752f36e450d476ad79807d4012ec863b"
 # ^ git tag 0.4.0
-(
-    if [ -f "$CACHEDIR/libxcb-util1/util/src/.libs/libxcb-util.so.1" ]; then
-        info "libxcb-util1 already built, skipping"
-        exit 0
-    fi
-    cd "$CACHEDIR"
-    mkdir "libxcb-util1"
-    cd "libxcb-util1"
-    if [ ! -d util ]; then
-        git clone --recursive "https://anongit.freedesktop.org/git/xcb/util"
-    fi
-    cd util
-    if ! $(git cat-file -e ${XCB_UTIL_VERSION}) ; then
-        info "Could not find requested version $XCB_UTIL_VERSION in local clone; fetching..."
-        git fetch --all
-        git submodule update
-    fi
-    git reset --hard
-    git clean -dfxq
-    git checkout "${XCB_UTIL_VERSION}^{commit}"
-    ./autogen.sh
-    ./configure --enable-shared
-    make -j4 -s || fail "Could not build libxcb-util1"
-) || fail "Could build libxcb-util1"
+if [ -f "$CACHEDIR/libxcb-util1/util/src/.libs/libxcb-util.so.1" ]; then
+    info "libxcb-util1 already built, skipping"
+else
+    # The old anongit.freedesktop.org endpoint is unreliable. Use the official
+    # freedesktop GitHub mirror; it retains the exact pinned 0.4.0 commit.
+    XCB_UTIL_REPO="https://github.com/gitlab-freedesktop-mirrors/libxcb-util.git"
+    XCB_UTIL_DIR="$CACHEDIR/libxcb-util1/util"
+
+    rm -rf "$CACHEDIR/libxcb-util1"
+    mkdir -p "$CACHEDIR/libxcb-util1"
+    git clone --recursive "$XCB_UTIL_REPO" "$XCB_UTIL_DIR"
+    git -C "$XCB_UTIL_DIR" checkout --detach "$XCB_UTIL_VERSION"
+    git -C "$XCB_UTIL_DIR" submodule update --init --recursive
+
+    (
+        cd "$XCB_UTIL_DIR"
+        ./autogen.sh
+        ./configure --enable-shared
+        make -j4 -s
+    )
+fi
 cp "$CACHEDIR/libxcb-util1/util/src/.libs/libxcb-util.so.1" "$APPDIR/usr/lib/libxcb-util.so.1"
 
 

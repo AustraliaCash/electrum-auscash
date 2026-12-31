@@ -3,7 +3,7 @@ name: AustraliaCash Electrum CI
 on:
   workflow_dispatch:
   push:
-    branches: [master, auscash-wallet]
+    branches: [fix/audit-release-blockers]
   pull_request:
     branches: [master]
 
@@ -32,7 +32,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python contrib/generate_wallet_icons.py --check --windows
       - name: Run AustraliaCash wallet tests
-        run: python -m pytest auscash/tests/test_auscash_network.py -v
+        run: python -m pytest auscash/tests/test_auscash_network.py auscash/tests/test_auscash_consensus.py -v
 
   linux-appimage:
     if: github.event_name != 'pull_request'
