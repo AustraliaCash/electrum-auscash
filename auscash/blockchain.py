@@ -47,6 +47,7 @@ HEADER_SIZE = 80  # bytes
 
 # see https://github.com/bitcoin/bitcoin/blob/feedb9c84e72e4fff489810a2bbeec09bcda5763/src/chainparams.cpp#L76
 MAX_TARGET = 0x00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+VERSION_AUXPOW = 1 << 8
 
 
 class MissingHeader(Exception):
@@ -303,9 +304,21 @@ class Blockchain(Logger):
         self._size = os.path.getsize(p)//HEADER_SIZE if os.path.exists(p) else 0
 
     @classmethod
+    def is_auxpow_header(cls, header: dict) -> bool:
+        """Checks the AuxPoW version rules; returns whether the header is merge-mined."""
+        version = header.get('version')
+        if not version & VERSION_AUXPOW:
+            return False
+        if header.get('block_height') < constants.net.AUXPOW_START_HEIGHT:
+            raise InvalidHeader("AuxPoW header before activation height")
+        chain_id = (version >> 16) & 0x0fff
+        if chain_id != constants.net.AUXPOW_CHAIN_ID:
+            raise InvalidHeader(f"wrong AuxPoW chain id: {chain_id}")
+        return True
+
+    @classmethod
     def verify_header(cls, header: dict, prev_hash: str, target: int, expected_header_hash: str=None) -> None:
         _hash = hash_header(header)
-        _powhash = pow_hash_header(header)
         if expected_header_hash and expected_header_hash != _hash:
             raise Exception("hash mismatches with expected: {} vs {}".format(expected_header_hash, _hash))
         if prev_hash != header.get('prev_block_hash'):
@@ -315,6 +328,12 @@ class Blockchain(Logger):
         bits = cls.target_to_bits(target)
         if bits != header.get('bits'):
             raise Exception("bits mismatch: %s vs %s" % (bits, header.get('bits')))
+        # SECURITY LIMITATION: a merge-mined block's work is in its parent block,
+        # which is not part of the 80-byte header Electrum servers send. For these
+        # headers only linkage, version and difficulty bits can be checked.
+        if cls.is_auxpow_header(header):
+            return
+        _powhash = pow_hash_header(header)
         block_hash_as_num = int.from_bytes(bfh(_powhash), byteorder='big')
         if block_hash_as_num > target:
             raise Exception(f"insufficient proof of work: {block_hash_as_num} vs target {target}")
@@ -323,7 +342,7 @@ class Blockchain(Logger):
         num = len(data) // HEADER_SIZE
         start_height = index * 2016
         prev_hash = self.get_hash(start_height - 1)
-        target = self.get_target(index-1)
+        headers = {}  # this chunk's headers, plus earlier ones read from disk
         for i in range(num):
             height = start_height + i
             try:
@@ -331,9 +350,19 @@ class Blockchain(Logger):
             except MissingHeader:
                 expected_header_hash = None
             raw_header = data[i*HEADER_SIZE : (i+1)*HEADER_SIZE]
-            header = deserialize_header(raw_header, index*2016 + i)
-            self.verify_header(header, prev_hash, target, expected_header_hash)
+            header = deserialize_header(raw_header, height)
+            if height == 0:
+                # genesis is fixed by the chain parameters
+                if hash_header(header) != constants.net.GENESIS:
+                    raise InvalidHeader("unexpected genesis header")
+            else:
+                try:
+                    target = self.get_target_for_height(height, headers)
+                    self.verify_header(header, prev_hash, target, expected_header_hash)
+                except Exception as ex:
+                    raise InvalidHeader(f"height {height}: {ex}") from ex
             prev_hash = hash_header(header)
+            headers[height] = header
 
     @with_lock
     def path(self):
@@ -533,31 +562,68 @@ class Blockchain(Logger):
             return ts
         return self.read_header(height).get('timestamp')
 
+    def get_target_for_height(self, height: int, headers: dict = None) -> int:
+        """Target required of the block at `height` (GetNextWorkRequired in Core).
+
+        `headers` holds not-yet-saved headers by height, and caches disk reads.
+        """
+        net = constants.net
+        if net.TESTNET:
+            return 0
+        if height == 0:
+            return MAX_TARGET
+        headers = {} if headers is None else headers
+
+        def header_at(h):
+            header = headers.get(h) or self.read_header(h)
+            if header is None:
+                raise MissingHeader(h)
+            headers[h] = header
+            return header
+
+        def median_time_past(h):
+            times = sorted(header_at(x)['timestamp'] for x in range(max(0, h - 10), h + 1))
+            return times[len(times) // 2]
+
+        last = height - 1
+        if height < net.NEW_POW_HEIGHT:
+            interval = net.DIFFICULTY_ADJUSTMENT_INTERVAL
+            target = self.bits_to_target(header_at(last)['bits'])
+            if height % interval:
+                return target
+            blocks_back = interval - 1 if height == interval else interval
+            timespan = net.POW_TARGET_TIMESPAN
+            actual = header_at(last)['timestamp'] - header_at(last - blocks_back)['timestamp']
+            actual = min(max(actual, timespan // 4), timespan * 4)
+            # Core shifts to avoid 256-bit overflow, which loses the low bit
+            shift = target.bit_length() > MAX_TARGET.bit_length() - 1
+            if shift:
+                target >>= 1
+            target = target * actual // timespan
+            if shift:
+                target <<= 1
+        else:
+            window = net.POW_AVERAGING_WINDOW
+            average = sum(self.bits_to_target(header_at(h)['bits'])
+                          for h in range(height - window, height)) // window
+            timespan = window * net.AVERAGING_TARGET_SPACING
+            actual = median_time_past(last) - median_time_past(last - window)
+            diff = actual - timespan
+            # C++ integer division truncates toward zero
+            actual = timespan + (diff // 4 if diff >= 0 else -(-diff // 4))
+            actual = max(actual, timespan * (100 - net.POW_MAX_ADJUST_UP) // 100)
+            actual = min(actual, timespan * (100 + net.POW_MAX_ADJUST_DOWN) // 100)
+            target = average // timespan * actual
+        # round to what the compact "bits" encoding can represent
+        return self.bits_to_target(self.target_to_bits(min(MAX_TARGET, target)))
+
     def get_target(self, index: int) -> int:
-        # compute target from chunk x, used in chunk x+1
+        """Target of the last block in chunk `index` (used by checkpoint export)."""
         if constants.net.TESTNET:
             return 0
         if index == -1:
-            return 0x00000FFFF0000000000000000000000000000000000000000000000000000000
-        if index < len(self.checkpoints):
-            h, t, _ = self.checkpoints[index]
-            return t
-        # new target
-        # Litecoin: go back the full period unless it's the first retarget
-        first_timestamp = self.get_timestamp(index * 2016 - 1 if index > 0 else 0)
-        last = self.read_header(index * 2016 + 2015)
-        if not first_timestamp or not last:
-            raise MissingHeader()
-        bits = last.get('bits')
-        target = self.bits_to_target(bits)
-        nActualTimespan = last.get('timestamp') - first_timestamp
-        nTargetTimespan = 84 * 60 * 60
-        nActualTimespan = max(nActualTimespan, nTargetTimespan // 4)
-        nActualTimespan = min(nActualTimespan, nTargetTimespan * 4)
-        new_target = min(MAX_TARGET, (target * nActualTimespan) // nTargetTimespan)
-        # not any target can be represented in 32 bits:
-        new_target = self.bits_to_target(self.target_to_bits(new_target))
-        return new_target
+            return MAX_TARGET
+        return self.bits_to_target(self.read_header(index * 2016 + 2015)['bits'])
 
     @classmethod
     def bits_to_target(cls, bits: int) -> int:
@@ -599,10 +665,11 @@ class Blockchain(Logger):
 
     def chainwork_of_header_at_height(self, height: int) -> int:
         """work done by single header at given height"""
-        chunk_idx = height // 2016 - 1
-        target = self.get_target(chunk_idx)
-        work = ((2 ** 256 - target - 1) // (target + 1)) + 1
-        return work
+        header = self.read_header(height)
+        if header is None:
+            raise MissingHeader(height)
+        target = self.bits_to_target(header['bits'])
+        return ((2 ** 256 - target - 1) // (target + 1)) + 1
 
     @with_lock
     def get_chainwork(self, height=None) -> int:
@@ -612,24 +679,18 @@ class Blockchain(Logger):
             # On testnet/regtest, difficulty works somewhat different.
             # It's out of scope to properly implement that.
             return height
-        last_retarget = height // 2016 * 2016 - 1
-        cached_height = last_retarget
+        cached_height = height // 2016 * 2016 - 1
         while _CHAINWORK_CACHE.get(self.get_hash(cached_height)) is None:
             if cached_height <= -1:
                 break
             cached_height -= 2016
         assert cached_height >= -1, cached_height
         running_total = _CHAINWORK_CACHE[self.get_hash(cached_height)]
-        while cached_height < last_retarget:
-            cached_height += 2016
-            work_in_single_header = self.chainwork_of_header_at_height(cached_height)
-            work_in_chunk = 2016 * work_in_single_header
-            running_total += work_in_chunk
-            _CHAINWORK_CACHE[self.get_hash(cached_height)] = running_total
-        cached_height += 2016
-        work_in_single_header = self.chainwork_of_header_at_height(cached_height)
-        work_in_last_partial_chunk = (height % 2016 + 1) * work_in_single_header
-        return running_total + work_in_last_partial_chunk
+        for h in range(cached_height + 1, height + 1):
+            running_total += self.chainwork_of_header_at_height(h)
+            if h % 2016 == 2015:
+                _CHAINWORK_CACHE[self.get_hash(h)] = running_total
+        return running_total
 
     def can_connect(self, header: dict, check_height: bool=True) -> bool:
         if header is None:
@@ -646,7 +707,7 @@ class Blockchain(Logger):
         if prev_hash != header.get('prev_block_hash'):
             return False
         try:
-            target = self.get_target(height // 2016 - 1)
+            target = self.get_target_for_height(height)
         except MissingHeader:
             return False
         try:

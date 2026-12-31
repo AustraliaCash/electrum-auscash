@@ -62,7 +62,19 @@ class BitcoinMainnet(AbstractNet):
     GENESIS = "aa43989047f144331fc6400859c691b11c0e111ead1977511d340860c1c5ad1f"
     DEFAULT_PORTS = {'s': '50002'}
     DEFAULT_SERVERS = read_json('servers.json', {})
+    # Must stay empty: header verification needs every earlier header, and the
+    # inherited checkpoint format assumes Litecoin's 2016-block retargeting.
     CHECKPOINTS = []
+    # Difficulty and AuxPoW rules, from AustraliaCash-Core.
+    DIFFICULTY_ADJUSTMENT_INTERVAL = 288   # 12 hours at 150 seconds
+    POW_TARGET_TIMESPAN = 12 * 60 * 60
+    NEW_POW_HEIGHT = 720000                # first block using the averaging rule
+    POW_AVERAGING_WINDOW = 17
+    AVERAGING_TARGET_SPACING = 60          # Core's POW_TARGET_SPACING, not 150
+    POW_MAX_ADJUST_UP = 16
+    POW_MAX_ADJUST_DOWN = 32
+    AUXPOW_START_HEIGHT = 720000
+    AUXPOW_CHAIN_ID = 1986
     XPRV_HEADERS = {
         'standard': _AUS_XPRV,
         'p2wpkh-p2sh': 0x049d7878,
