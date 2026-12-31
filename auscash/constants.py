@@ -63,17 +63,6 @@ class BitcoinMainnet(AbstractNet):
     DEFAULT_PORTS = {'s': '50002'}
     DEFAULT_SERVERS = read_json('servers.json', {})
     CHECKPOINTS = []
-    # AustraliaCash Core mainnet proof-of-work consensus parameters.
-    # Legacy retargeting: 12-hour timespan at 2.5-minute spacing (288 blocks).
-    POW_TARGET_TIMESPAN = 12 * 60 * 60
-    POW_TARGET_SPACING = 150
-    DIFFICULTY_ADJUSTMENT_INTERVAL = 288
-    # Core switches to the 17-block averaging algorithm for block 720000.
-    NEW_POW_DIFF_HEIGHT = 719998
-    POW_AVERAGING_WINDOW = 17
-    POW_MAX_ADJUST_DOWN = 32
-    POW_MAX_ADJUST_UP = 16
-    POST_BLOSSOM_POW_TARGET_SPACING = 60
     XPRV_HEADERS = {
         'standard': _AUS_XPRV,
         'p2wpkh-p2sh': 0x049d7878,
