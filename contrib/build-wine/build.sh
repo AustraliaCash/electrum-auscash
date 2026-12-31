@@ -26,13 +26,15 @@ fi
 info "building docker image."
 docker build \
     $DOCKER_BUILD_FLAGS \
+    --build-arg USER_ID="$(id -u)" \
+    --build-arg GROUP_ID="$(id -g)" \
     -t electrum-wine-builder-img \
     "$CONTRIB_WINE"
 
 # maybe do fresh clone
 if [ ! -z "$ELECBUILD_COMMIT" ] ; then
     info "ELECBUILD_COMMIT=$ELECBUILD_COMMIT. doing fresh clone and git checkout."
-    FRESH_CLONE="$CONTRIB_WINE/fresh_clone/electrum-ltc" && \
+    FRESH_CLONE="$CONTRIB_WINE/fresh_clone/auscash" && \
         rm -rf "$FRESH_CLONE" && \
         umask 0022 && \
         git clone "$PROJECT_ROOT" "$FRESH_CLONE" && \
@@ -44,13 +46,13 @@ else
 fi
 
 info "building binary..."
-docker run -it \
+docker run -i \
     --name electrum-wine-builder-cont \
-    -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/opt/wine64/drive_c/electrum-ltc \
+    -v "$PROJECT_ROOT_OR_FRESHCLONE_ROOT":/opt/wine64/drive_c/auscash \
     --rm \
-    --workdir /opt/wine64/drive_c/electrum-ltc/contrib/build-wine \
+    --workdir /opt/wine64/drive_c/auscash/contrib/build-wine \
     electrum-wine-builder-img \
-    ./make_win.sh
+    bash -lc './make_win.sh'
 
 # make sure resulting binary location is independent of fresh_clone
 if [ ! -z "$ELECBUILD_COMMIT" ] ; then

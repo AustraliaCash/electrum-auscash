@@ -339,6 +339,10 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         self._closing_ifaces = set()
 
         self.auto_connect = self.config.get('auto_connect', True)
+        # When enabled, only use servers shipped with this wallet (plus an
+        # explicitly configured server). Set trusted_servers_only=false in
+        # the wallet config to restore peer discovery and recent-server use.
+        self.trusted_servers_only = self.config.get('trusted_servers_only', True)
         self.proxy = None
         self._maybe_set_oneserver()
 
@@ -551,19 +555,28 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         # don't let "server_peers" overwrite anything,
         # otherwise main server can eclipse the client
         out = dict()
-        # add servers received from main interface
-        server_peers = self.server_peers
-        if server_peers:
-            out.update(filter_version(server_peers.copy()))
-        # hardcoded servers
+        # In production mode, peer-advertised and persisted recent servers
+        # are untrusted. Use the bundled allowlist and the explicit server
+        # selected by the user/config only. Set trusted_servers_only=false
+        # to restore Electrum's normal peer/recent-server discovery.
+        if not self.trusted_servers_only:
+            server_peers = self.server_peers
+            if server_peers:
+                out.update(filter_version(server_peers.copy()))
         out.update(constants.net.DEFAULT_SERVERS)
-        # add recent servers
-        for server in self._recent_servers:
-            port = str(server.port)
-            if server.host in out:
-                out[server.host].update({server.protocol: port})
+        if self.default_server:
+            port = str(self.default_server.port)
+            if self.default_server.host in out:
+                out[self.default_server.host].update({self.default_server.protocol: port})
             else:
-                out[server.host] = {server.protocol: port}
+                out[self.default_server.host] = {self.default_server.protocol: port}
+        if not self.trusted_servers_only:
+            for server in self._recent_servers:
+                port = str(server.port)
+                if server.host in out:
+                    out[server.host].update({server.protocol: port})
+                else:
+                    out[server.host] = {server.protocol: port}
         # potentially filter out some
         if self.config.get('noonion'):
             out = filter_noonion(out)
@@ -580,7 +593,7 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         #       however if they succeed, the eclipsing would persist. To try to balance this,
         #       we only give priority to recent_servers up to NUM_STICKY_SERVERS.
         with self.recent_servers_lock:
-            recent_servers = list(self._recent_servers)
+            recent_servers = list(self._recent_servers) if not self.trusted_servers_only else []
         recent_servers = [s for s in recent_servers if s.protocol in self._allowed_protocols]
         if len(connected_servers & set(recent_servers)) < NUM_STICKY_SERVERS:
             for server in recent_servers:

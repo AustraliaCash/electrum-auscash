@@ -22,6 +22,7 @@
 # SOFTWARE.
 import binascii
 import os, sys, re, json
+import shutil
 from collections import defaultdict, OrderedDict
 from typing import (NamedTuple, Union, TYPE_CHECKING, Tuple, Optional, Callable, Any,
                     Sequence, Dict, Generic, TypeVar, List, Iterable, Set)
@@ -82,11 +83,11 @@ def all_subclasses(cls) -> Set:
 ca_path = certifi.where()
 
 
-base_units = {'LTC':8, 'mLTC':5, 'uLTC':2, 'sat':0}
+base_units = {'AUS':8, 'mAUS':5, 'uAUS':2, 'sat':0}
 base_units_inverse = inv_dict(base_units)
-base_units_list = ['LTC', 'mLTC', 'uLTC', 'sat']  # list(dict) does not guarantee order
+base_units_list = ['AUS', 'mAUS', 'uAUS', 'sat']  # list(dict) does not guarantee order
 
-DECIMAL_POINT_DEFAULT = 8  # LTC
+DECIMAL_POINT_DEFAULT = 8  # AUS
 
 
 class UnknownBaseUnit(Exception): pass
@@ -602,19 +603,65 @@ def xor_bytes(a: bytes, b: bytes) -> bytes:
 
 
 def user_dir():
+    """Return the AustraliaCash data directory, migrating legacy wallet data safely.
+
+    The old directory is copied (never deleted) when the AUS directory does not
+    yet exist. This keeps existing Electrum-LTC wallets available as a backup.
+    """
+    if "AUS_DIR" in os.environ:
+        return os.environ["AUS_DIR"]
+    # Keep the old override working for users who explicitly configured it.
     if "ELECTRUMLTC_DIR" in os.environ:
         return os.environ["ELECTRUMLTC_DIR"]
     elif 'ANDROID_DATA' in os.environ:
         return android_data_dir()
+    elif os.name == 'nt':
+        base = os.environ.get("APPDATA") or os.environ.get("LOCALAPPDATA")
+        if not base:
+            return
+        new_path = os.path.join(base, "aus")
+        legacy_paths = []
+        for env_name in ("APPDATA", "LOCALAPPDATA"):
+            root = os.environ.get(env_name)
+            if root:
+                legacy_paths.extend([
+                    os.path.join(root, "Electrum-LTC"),
+                    os.path.join(root, "ltc-electrum"),
+                    os.path.join(root, ".electrum-ltc"),
+                ])
+    elif sys.platform == 'darwin':
+        home = os.path.expanduser("~")
+        new_path = os.path.join(home, "Library", "Application Support", "aus")
+        legacy_paths = [
+            os.path.join(home, "Library", "Application Support", "Electrum-LTC"),
+            os.path.join(home, "Library", "Application Support", "ltc-electrum"),
+            os.path.join(home, ".electrum-ltc"),
+        ]
     elif os.name == 'posix':
-        return os.path.join(os.environ["HOME"], ".electrum-ltc")
-    elif "APPDATA" in os.environ:
-        return os.path.join(os.environ["APPDATA"], "Electrum-LTC")
-    elif "LOCALAPPDATA" in os.environ:
-        return os.path.join(os.environ["LOCALAPPDATA"], "Electrum-LTC")
+        home = os.path.expanduser("~")
+        new_path = os.path.join(home, ".aus")
+        legacy_paths = [
+            os.path.join(home, ".electrum-ltc"),
+            os.path.join(home, ".ltc-electrum"),
+        ]
     else:
-        #raise Exception("No home directory found in environment variables.")
         return
+
+    if not os.path.exists(new_path):
+        for legacy_path in legacy_paths:
+            if os.path.isdir(legacy_path):
+                try:
+                    os.makedirs(os.path.dirname(new_path), exist_ok=True)
+                    shutil.copytree(legacy_path, new_path)
+                    _logger.info("Migrated wallet data from %s to %s (legacy copy retained)",
+                                 legacy_path, new_path)
+                    break
+                except Exception as e:
+                    _logger.warning("Could not migrate legacy wallet data from %s: %s",
+                                    legacy_path, e)
+                    # Continue using the old directory rather than opening an empty wallet.
+                    return legacy_path
+    return new_path
 
 
 def resource_path(*parts):
@@ -826,34 +873,13 @@ def time_difference(distance_in_time, include_seconds):
         return "over %d years" % (round(distance_in_minutes / 525600))
 
 mainnet_block_explorers = {
-    'Bitaps.com': ('https://ltc.bitaps.com/',
-                        {'tx': '', 'addr': ''}),
-    'Blockchair.com': ('https://blockchair.com/litecoin/',
-                        {'tx': 'transaction/', 'addr': 'address/'}),
-    'Blockchair.com (Tor)': ('http://blkchairbknpn73cfjhevhla7rkp4ed5gg2knctvv7it4lioy22defid.onion/litecoin/',
-                        {'tx': 'transaction/', 'addr': 'address/'}),
-    'BlockCypher.com': ('https://live.blockcypher.com/ltc/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'explorer.litecoin.net': ('http://explorer.litecoin.net/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'LiteCore': ('https://insight.litecore.io/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'SoChain': ('https://chain.so/',
-                        {'tx': 'tx/LTC/', 'addr': 'address/LTC/'}),
-    'system default': ('blockchain://12a765e31ffd4059bada1e25190f6e98c99d9714d334efa41a195a7e7e04bfe2/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
+    'AustraliaCash Explorer': ('https://australiacash.github.io/simple-explorer/',
+                               {'tx': 'tx/', 'addr': 'address/'}),
 }
 
-testnet_block_explorers = {
-    'Bitaps.com': ('https://tltc.bitaps.com/',
-                       {'tx': '', 'addr': ''}),
-    'LiteCore': ('https://testnet.litecore.io/',
-                        {'tx': 'tx/', 'addr': 'address/'}),
-    'SoChain': ('https://chain.so/',
-                        {'tx': 'tx/LTCTEST/', 'addr': 'address/LTCTEST/'}),
-    'system default': ('blockchain://4966625a4b2851d9fdee139e56211a0d88575f59ed816ff5e6a63deb4e3e29a0/',
-                       {'tx': 'tx/', 'addr': 'address/'}),
-}
+# No public AustraliaCash testnet explorer is currently configured.
+testnet_block_explorers = {}
+
 
 signet_block_explorers = {
     'bc-2.jp': ('https://explorer.bc-2.jp/',
@@ -886,12 +912,11 @@ def block_explorer(config: 'SimpleConfig') -> Optional[str]:
     """
     if config.get('block_explorer_custom') is not None:
         return None
-    default_ = 'Bitaps.com'
+    available = block_explorer_info()
+    default_ = next(iter(available), None)
     be_key = config.get('block_explorer', default_)
-    be_tuple = block_explorer_info().get(be_key)
-    if be_tuple is None:
+    if be_key not in available:
         be_key = default_
-    assert isinstance(be_key, str), f"{be_key!r} should be str"
     return be_key
 
 
@@ -929,7 +954,7 @@ def block_explorer_URL(config: 'SimpleConfig', kind: str, item: str) -> Optional
 
 
 # note: when checking against these, use .lower() to support case-insensitivity
-BITCOIN_BIP21_URI_SCHEME = 'litecoin'
+BITCOIN_BIP21_URI_SCHEME = 'auscash'
 LIGHTNING_URI_SCHEME = 'lightning'
 
 
@@ -948,12 +973,12 @@ def parse_URI(uri: str, on_pr: Callable = None, *, loop=None) -> dict:
 
     if ':' not in uri:
         if not bitcoin.is_address(uri):
-            raise InvalidBitcoinURI("Not a litecoin address")
+            raise InvalidBitcoinURI("Not an AustraliaCash address")
         return {'address': uri}
 
     u = urllib.parse.urlparse(uri)
     if u.scheme.lower() != BITCOIN_BIP21_URI_SCHEME:
-        raise InvalidBitcoinURI("Not a litecoin URI")
+        raise InvalidBitcoinURI("Not an AustraliaCash URI")
     address = u.path
 
     # python for android fails to parse query
@@ -970,7 +995,7 @@ def parse_URI(uri: str, on_pr: Callable = None, *, loop=None) -> dict:
     out = {k: v[0] for k, v in pq.items()}
     if address:
         if not bitcoin.is_address(address):
-            raise InvalidBitcoinURI(f"Invalid litecoin address: {address}")
+            raise InvalidBitcoinURI(f"Invalid AustraliaCash address: {address}")
         out['address'] = address
     if 'amount' in out:
         am = out['amount']
@@ -982,7 +1007,7 @@ def parse_URI(uri: str, on_pr: Callable = None, *, loop=None) -> dict:
             else:
                 amount = Decimal(am) * COIN
             if amount > TOTAL_COIN_SUPPLY_LIMIT_IN_BTC * COIN:
-                raise InvalidBitcoinURI(f"amount is out-of-bounds: {amount!r} LTC")
+                raise InvalidBitcoinURI(f"amount is out-of-bounds: {amount!r} AUS")
             out['amount'] = int(amount)
         except Exception as e:
             raise InvalidBitcoinURI(f"failed to parse 'amount' field: {repr(e)}") from e

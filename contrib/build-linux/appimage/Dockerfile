@@ -8,14 +8,14 @@ ENV LC_ALL=C.UTF-8 LANG=C.UTF-8
 ENV DEBIAN_FRONTEND=noninteractive
 
 # need ca-certificates before using snapshot packages
-RUN apt update -qq > /dev/null && apt install -qq --yes --no-install-recommends \
-    ca-certificates
-
-# pin the distro packages
+# Use the pinned Debian snapshot from the first package operation. Buster is EOL,
+# so its live mirrors no longer publish a Release file.
 COPY apt.sources.list /etc/apt/sources.list
 COPY apt.preferences /etc/apt/preferences.d/snapshot
 
-RUN apt-get update -q && \
+RUN apt-get update -q -o Acquire::Check-Valid-Until=false && \
+    apt-get install -qy --no-install-recommends ca-certificates && \
+    apt-get update -q -o Acquire::Check-Valid-Until=false && \
     apt-get install -qy --allow-downgrades \
         sudo \
         git \

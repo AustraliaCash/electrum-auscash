@@ -111,7 +111,7 @@ class SettingsDialog(QDialog, QtEventListener):
             self.config.set_key('bolt11_fallback', bool(x))
         bolt11_fallback_cb.stateChanged.connect(on_bolt11_fallback)
 
-        bip21_lightning_cb = QCheckBox(_('Add lightning invoice to litecoin URIs'))
+        bip21_lightning_cb = QCheckBox(_('Add lightning invoice to AUS payment URIs'))
         bip21_lightning_cb.setChecked(bool(self.config.get('bip21_lightning', False)))
         bip21_lightning_cb.setToolTip(_('This may create larger qr codes.'))
         def on_bip21_lightning(x):
@@ -239,7 +239,7 @@ class SettingsDialog(QDialog, QtEventListener):
             self.app.refresh_amount_edits_signal.emit()
         unit_combo.currentIndexChanged.connect(lambda x: on_unit(x, nz))
 
-        thousandsep_cb = QCheckBox(_("Add thousand separators to litecoin amounts"))
+        thousandsep_cb = QCheckBox(_("Add thousand separators to AUS amounts"))
         thousandsep_cb.setChecked(bool(self.config.get('amt_add_thousands_sep', False)))
         def on_set_thousandsep(v):
             checked = v == Qt.Checked

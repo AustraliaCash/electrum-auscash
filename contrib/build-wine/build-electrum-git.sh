@@ -1,6 +1,6 @@
 #!/bin/bash
 
-NAME_ROOT=electrum-ltc
+NAME_ROOT=auscash
 
 export PYTHONDONTWRITEBYTECODE=1  # don't create __pycache__/ folders with .pyc files
 
@@ -10,7 +10,7 @@ set -e
 
 . "$CONTRIB"/build_tools_util.sh
 
-pushd $WINEPREFIX/drive_c/electrum-ltc
+pushd $WINEPREFIX/drive_c/auscash
 
 VERSION=$(git describe --tags --dirty --always)
 info "Last commit: $VERSION"
@@ -18,7 +18,7 @@ info "Last commit: $VERSION"
 # Load electrum-locale for this release
 git submodule update --init
 
-LOCALE="$WINEPREFIX/drive_c/electrum-ltc/electrum_ltc/locale/"
+LOCALE="$WINEPREFIX/drive_c/auscash/auscash/locale/"
 # we want the binary to have only compiled (.mo) locale files; not source (.po) files
 rm -rf "$LOCALE"
 "$CONTRIB/build_locale.sh" "$CONTRIB/deterministic-build/electrum-ltc-locale/locale/" "$LOCALE"
@@ -45,10 +45,19 @@ info "Installing hardware wallet requirements..."
 $WINE_PYTHON -m pip install --no-build-isolation --no-dependencies --no-warn-script-location \
     --cache-dir "$WINE_PIP_CACHE_DIR" -r "$CONTRIB"/deterministic-build/requirements-hw.txt
 
-pushd $WINEPREFIX/drive_c/electrum-ltc
+pushd $WINEPREFIX/drive_c/auscash
 # see https://github.com/pypa/pip/issues/2195 -- pip makes a copy of the entire directory
 info "Pip installing Electrum. This might take a long time if the project folder is large."
 $WINE_PYTHON -m pip install --no-build-isolation --no-dependencies --no-warn-script-location .
+# MANIFEST.in intentionally excludes native DLLs from source distributions.
+# The Windows build creates libsecp256k1-0.dll in the source package, so copy it
+# into the installed package before PyInstaller imports auscash during analysis.
+SECP_DLL="$WINEPREFIX/drive_c/auscash/auscash/libsecp256k1-0.dll"
+SITE_PACKAGES="$WINEPREFIX/drive_c/python3/Lib/site-packages/auscash"
+test -f "$SECP_DLL" || fail "Could not find built libsecp256k1 DLL: $SECP_DLL"
+test -d "$SITE_PACKAGES" || fail "Could not find installed AustraliaCash package: $SITE_PACKAGES"
+cp -f "$SECP_DLL" "$SITE_PACKAGES/libsecp256k1-0.dll" || fail "Could not install libsecp256k1 DLL for PyInstaller"
+$WINE_PYTHON contrib/generate_wallet_icons.py --windows || fail "Could not generate AustraliaCash Windows icon"
 popd
 
 
@@ -56,7 +65,7 @@ rm -rf dist/
 
 # build standalone and portable versions
 info "Running pyinstaller..."
-ELECTRUM_CMDLINE_NAME="$NAME_ROOT-$VERSION" wine "$WINE_PYHOME/scripts/pyinstaller.exe" --noconfirm --ascii --clean -w deterministic.spec
+ELECTRUM_CMDLINE_NAME="$NAME_ROOT-$VERSION" wine "$WINE_PYHOME/scripts/pyinstaller.exe" --noconfirm --ascii --clean deterministic.spec
 
 # set timestamps in dist, in order to make the installer reproducible
 pushd dist
@@ -68,7 +77,7 @@ info "building NSIS installer"
 makensis -DPRODUCT_VERSION=$VERSION electrum.nsi
 
 cd dist
-mv electrum-ltc-setup.exe $NAME_ROOT-$VERSION-setup.exe
+mv auscash-setup.exe $NAME_ROOT-$VERSION-setup.exe
 cd ..
 
 info "Padding binaries to 8-byte boundaries, and fixing COFF image checksum in PE header"
@@ -113,4 +122,4 @@ EOF
     done
 )
 
-sha256sum dist/electrum*.exe
+sha256sum dist/auscash*.exe
