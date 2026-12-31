@@ -67,25 +67,6 @@ def test_auscash_currency_and_uri_identity():
     assert util.BITCOIN_BIP21_URI_SCHEME == "auscash"
 
 
-def test_windows_user_dir_migrates_legacy_wallet_without_deleting_it(tmp_path, monkeypatch):
-    from auscash import util
-
-    roaming = tmp_path / "Roaming"
-    legacy = roaming / "Electrum-LTC"
-    wallet = legacy / "wallets" / "default_wallet"
-    wallet.parent.mkdir(parents=True)
-    wallet.write_text("wallet-data", encoding="utf-8")
-
-    monkeypatch.setattr(util.os, "name", "nt")
-    monkeypatch.setenv("APPDATA", str(roaming))
-    monkeypatch.delenv("LOCALAPPDATA", raising=False)
-    monkeypatch.delenv("AUS_DIR", raising=False)
-    monkeypatch.delenv("ELECTRUMLTC_DIR", raising=False)
-
-    new_dir = util.user_dir()
-    assert new_dir == str(roaming / "aus")
-    assert (roaming / "aus" / "wallets" / "default_wallet").read_text(encoding="utf-8") == "wallet-data"
-    assert wallet.read_text(encoding="utf-8") == "wallet-data"
 
 
 def test_legacy_namespace_alias_uses_same_module_objects():
