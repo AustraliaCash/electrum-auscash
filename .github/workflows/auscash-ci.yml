@@ -3,7 +3,7 @@ name: AustraliaCash Electrum CI
 on:
   workflow_dispatch:
   push:
-    branches: [master, auscash-wallet]
+    branches: [fix/audit-release-blockers]
   pull_request:
     branches: [master]
 
