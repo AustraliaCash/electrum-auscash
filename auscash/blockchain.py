@@ -323,7 +323,7 @@ class Blockchain(Logger):
         num = len(data) // HEADER_SIZE
         start_height = index * 2016
         prev_hash = self.get_hash(start_height - 1)
-        headers_cache = {}
+        target = self.get_target(index-1)
         for i in range(num):
             height = start_height + i
             try:
@@ -331,22 +331,9 @@ class Blockchain(Logger):
             except MissingHeader:
                 expected_header_hash = None
             raw_header = data[i*HEADER_SIZE : (i+1)*HEADER_SIZE]
-            header = deserialize_header(raw_header, height)
-            if height == 0:
-                # Core treats the genesis block as a special case: its hash is
-                # fixed by chain parameters and it is not checked as ordinary PoW.
-                if hash_header(header) != constants.net.GENESIS:
-                    raise InvalidHeader("server supplied an unexpected genesis header")
-                prev_hash = constants.net.GENESIS
-                headers_cache[0] = header
-                continue
-            try:
-                target = self.get_target_for_height(height, headers_cache)
-                self.verify_header(header, prev_hash, target, expected_header_hash)
-            except Exception as e:
-                raise InvalidHeader(f"header verification failed at height {height}: {e}") from e
+            header = deserialize_header(raw_header, index*2016 + i)
+            self.verify_header(header, prev_hash, target, expected_header_hash)
             prev_hash = hash_header(header)
-            headers_cache[height] = header
 
     @with_lock
     def path(self):
@@ -546,79 +533,31 @@ class Blockchain(Logger):
             return ts
         return self.read_header(height).get('timestamp')
 
-    def get_median_time_past(self, height: int, headers_cache=None) -> int:
-        headers_cache = headers_cache or {}
-        timestamps = []
-        for h in range(height, max(-1, height - 11), -1):
-            header = headers_cache.get(h) or self.read_header(h)
-            if header is None:
-                raise MissingHeader(h)
-            timestamps.append(header['timestamp'])
-        if len(timestamps) != 11:
-            raise MissingHeader(f"not enough headers for median time past at {height}")
-        timestamps.sort()
-        return timestamps[len(timestamps) // 2]
-
-    def get_target_for_height(self, height: int, headers_cache=None) -> int:
-        """Return the consensus target required for this AustraliaCash block height."""
-        headers_cache = headers_cache or {}
-        read_header = lambda h: headers_cache.get(h) or self.read_header(h)
-        if constants.net.TESTNET:
-            return MAX_TARGET
-        if height <= 0:
-            return MAX_TARGET
-        previous = read_header(height - 1)
-        if previous is None:
-            raise MissingHeader(height - 1)
-
-        # Core switches from Litecoin-style retargeting to the 17-block
-        # averaging algorithm at block 720000.
-        if height <= constants.net.NEW_POW_DIFF_HEIGHT + 1:
-            interval = constants.net.DIFFICULTY_ADJUSTMENT_INTERVAL
-            if height % interval:
-                return self.bits_to_target(previous['bits'])
-            blocks_back = interval - 1 if height == interval else interval
-            first = read_header(height - 1 - blocks_back)
-            if first is None:
-                raise MissingHeader(height - 1 - blocks_back)
-            actual = previous['timestamp'] - first['timestamp']
-            timespan = constants.net.POW_TARGET_TIMESPAN
-            actual = max(timespan // 4, min(actual, timespan * 4))
-            target = self.bits_to_target(previous['bits'])
-            # Match Core's 256-bit overflow-avoidance shift exactly. This can
-            # affect the compact target by a few low bits near the PoW limit.
-            shift = target.bit_length() > MAX_TARGET.bit_length() - 1
-            if shift:
-                target >>= 1
-            target = (target * actual) // timespan
-            if shift:
-                target <<= 1
-            return min(MAX_TARGET, target)
-
-        # AustraliaCash Core's post-720000 17-block LWMA-style averaging rule.
-        window = constants.net.POW_AVERAGING_WINDOW
-        targets = []
-        for h in range(height - 1, height - 1 - window, -1):
-            header = read_header(h)
-            if header is None:
-                raise MissingHeader(h)
-            targets.append(self.bits_to_target(header['bits']))
-        average_target = sum(targets) // window
-        averaging_timespan = window * constants.net.POST_BLOSSOM_POW_TARGET_SPACING
-        first_mtp_height = height - 1 - window
-        last_mtp = self.get_median_time_past(height - 1, headers_cache)
-        first_mtp = self.get_median_time_past(first_mtp_height, headers_cache)
-        actual_timespan = last_mtp - first_mtp
-        actual_timespan = averaging_timespan + int((actual_timespan - averaging_timespan) / 4)
-        minimum = averaging_timespan * (100 - constants.net.POW_MAX_ADJUST_UP) // 100
-        maximum = averaging_timespan * (100 + constants.net.POW_MAX_ADJUST_DOWN) // 100
-        actual_timespan = max(minimum, min(actual_timespan, maximum))
-        target = (average_target // averaging_timespan) * actual_timespan
-        return min(MAX_TARGET, target)
-
     def get_target(self, index: int) -> int:
-        """Compatibility helper for chunk-level callers; target at chunk end."""
-        return self.get_target_for_height((index + 1) * 2016)
+        # compute target from chunk x, used in chunk x+1
+        if constants.net.TESTNET:
+            return 0
+        if index == -1:
+            return 0x00000FFFF0000000000000000000000000000000000000000000000000000000
+        if index < len(self.checkpoints):
+            h, t, _ = self.checkpoints[index]
+            return t
+        # new target
+        # Litecoin: go back the full period unless it's the first retarget
+        first_timestamp = self.get_timestamp(index * 2016 - 1 if index > 0 else 0)
+        last = self.read_header(index * 2016 + 2015)
+        if not first_timestamp or not last:
+            raise MissingHeader()
+        bits = last.get('bits')
+        target = self.bits_to_target(bits)
+        nActualTimespan = last.get('timestamp') - first_timestamp
+        nTargetTimespan = 84 * 60 * 60
+        nActualTimespan = max(nActualTimespan, nTargetTimespan // 4)
+        nActualTimespan = min(nActualTimespan, nTargetTimespan * 4)
+        new_target = min(MAX_TARGET, (target * nActualTimespan) // nTargetTimespan)
+        # not any target can be represented in 32 bits:
+        new_target = self.bits_to_target(self.target_to_bits(new_target))
+        return new_target
 
     @classmethod
     def bits_to_target(cls, bits: int) -> int:
@@ -659,39 +598,38 @@ class Blockchain(Logger):
         return bitsN << 24 | bitsBase
 
     def chainwork_of_header_at_height(self, height: int) -> int:
-        """Return work represented by a validated header's actual nBits.
-
-        Chainwork must use the target encoded in the header, not recalculate
-        the required target. Reading nBits also avoids repeatedly walking the
-        difficulty window while rebuilding the cumulative-work cache.
-        """
-        header = self.read_header(height)
-        if header is None:
-            raise MissingHeader(height)
-        target = self.bits_to_target(header['bits'])
-        if target <= 0 or target > MAX_TARGET:
-            raise InvalidHeader(f"invalid target in header at height {height}")
-        return ((2 ** 256 - target - 1) // (target + 1)) + 1
+        """work done by single header at given height"""
+        chunk_idx = height // 2016 - 1
+        target = self.get_target(chunk_idx)
+        work = ((2 ** 256 - target - 1) // (target + 1)) + 1
+        return work
 
     @with_lock
     def get_chainwork(self, height=None) -> int:
         if height is None:
             height = max(0, self.height())
         if constants.net.TESTNET:
-            # On testnet/regtest, difficulty works somewhat differently.
+            # On testnet/regtest, difficulty works somewhat different.
+            # It's out of scope to properly implement that.
             return height
-        cached_height = (height // 2016) * 2016 - 1
+        last_retarget = height // 2016 * 2016 - 1
+        cached_height = last_retarget
         while _CHAINWORK_CACHE.get(self.get_hash(cached_height)) is None:
             if cached_height <= -1:
                 break
             cached_height -= 2016
         assert cached_height >= -1, cached_height
         running_total = _CHAINWORK_CACHE[self.get_hash(cached_height)]
-        for block_height in range(cached_height + 1, height + 1):
-            running_total += self.chainwork_of_header_at_height(block_height)
-            if block_height % 2016 == 2015:
-                _CHAINWORK_CACHE[self.get_hash(block_height)] = running_total
-        return running_total
+        while cached_height < last_retarget:
+            cached_height += 2016
+            work_in_single_header = self.chainwork_of_header_at_height(cached_height)
+            work_in_chunk = 2016 * work_in_single_header
+            running_total += work_in_chunk
+            _CHAINWORK_CACHE[self.get_hash(cached_height)] = running_total
+        cached_height += 2016
+        work_in_single_header = self.chainwork_of_header_at_height(cached_height)
+        work_in_last_partial_chunk = (height % 2016 + 1) * work_in_single_header
+        return running_total + work_in_last_partial_chunk
 
     def can_connect(self, header: dict, check_height: bool=True) -> bool:
         if header is None:
@@ -708,7 +646,7 @@ class Blockchain(Logger):
         if prev_hash != header.get('prev_block_hash'):
             return False
         try:
-            target = self.get_target_for_height(height)
+            target = self.get_target(height // 2016 - 1)
         except MissingHeader:
             return False
         try:
@@ -724,13 +662,8 @@ class Blockchain(Logger):
             self.verify_chunk(idx, data)
             self.save_chunk(idx, data)
             return True
-        except Exception as e:
-            start_height = idx * 2016
-            end_height = start_height + len(hexdata) // (HEADER_SIZE * 2) - 1
-            self.logger.warning(
-                f"failed to verify header chunk {idx} (heights {start_height}-{end_height}): {e}",
-                exc_info=True,
-            )
+        except BaseException as e:
+            self.logger.info(f'verify_chunk idx {idx} failed: {repr(e)}')
             return False
 
     def get_checkpoints(self):
